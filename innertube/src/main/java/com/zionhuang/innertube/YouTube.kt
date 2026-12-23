@@ -478,92 +478,20 @@ object YouTube {
     }
 
     suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
-        var lastResponse: PlayerResponse? = null
-
-        // Experiment: ask YouTube Music's own WEB_REMIX player endpoint first.
-        // InnerTube is already rooted at music.youtube.com and ytClient() supplies
-        // the Music origin, Referer, client identity and visitorData context.
-        val musicWebResponse = runCatching {
-            innerTube.player(WEB_REMIX, videoId, playlistId).body<PlayerResponse>()
-        }.getOrNull()
-        if (musicWebResponse != null) {
-            lastResponse = musicWebResponse
-            if (musicWebResponse.playabilityStatus.status == "OK" &&
-                musicWebResponse.hasPlayableAudioFormat()
-            ) {
-                return@runCatching musicWebResponse
-            }
-        }
-
-        // A client can return HTTP errors as well as a non-OK playability status.
-        // Isolate each attempt so one rejected client does not skip the fallbacks.
-        if (this.cookie != null) {
-            val androidMusic = runCatching {
-                innerTube.player(ANDROID_MUSIC, videoId, playlistId).body<PlayerResponse>()
-            }.getOrNull()
-            if (androidMusic != null) {
-                lastResponse = androidMusic
-                if (androidMusic.playabilityStatus.status == "OK" && androidMusic.hasPlayableAudioFormat()) {
-                    return@runCatching androidMusic
-                }
-            }
-        }
-
-        val iosResponse = runCatching {
-            innerTube.player(IOS, videoId, playlistId).body<PlayerResponse>()
-        }.getOrNull()
-        if (iosResponse != null) {
-            lastResponse = iosResponse
-            if (iosResponse.playabilityStatus.status == "OK" && iosResponse.hasPlayableAudioFormat()) {
-                return@runCatching iosResponse
-            }
-        }
-
-        val tvResponse = runCatching {
-            innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>()
-        }.getOrNull()
-        if (tvResponse != null) {
-            lastResponse = tvResponse
-            if (tvResponse.playabilityStatus.status == "OK" && tvResponse.hasPlayableAudioFormat()) {
-                return@runCatching tvResponse
-            }
-        }
-
-        // NewPipeExtractor handles newer YouTube player responses, including SABR cases
-        // where Innertube reports no directly playable audio URL.
-        val extractedFormats = runCatching {
-            NewPipeAudioExtractor.extractAudioFormats(videoId)
-        }.getOrElse { emptyList() }
-        if (extractedFormats.isNotEmpty()) {
-            val baseResponse = tvResponse ?: lastResponse
-                ?: throw IllegalStateException("YouTube returned no player metadata for extracted audio")
-            return@runCatching baseResponse.copy(
-                playabilityStatus = baseResponse.playabilityStatus.copy(status = "OK", reason = null),
-                streamingData = PlayerResponse.StreamingData(
-                    formats = null,
-                    adaptiveFormats = extractedFormats,
-                    expiresInSeconds = 1800
-                )
+        // Strict audio route: all stream metadata comes from YouTube Music WEB_REMIX.
+        // Do not silently switch to another YouTube client or third-party extractor.
+        val response = innerTube.player(WEB_REMIX, videoId, playlistId).body<PlayerResponse>()
+        if (response.playabilityStatus.status != "OK") {
+            throw IllegalStateException(
+                response.playabilityStatus.reason ?: "WEB_REMIX tidak mengizinkan pemutaran audio"
             )
         }
-
-        // Piped remains the final fallback if both Innertube and NewPipe extraction fail.
-        val pipedStreams = fetchPipedAudioStreams(videoId)
-        if (pipedStreams.isNotEmpty()) {
-            val baseResponse = tvResponse ?: lastResponse
-                ?: throw IllegalStateException("No YouTube player response and no fallback stream")
-            return@runCatching baseResponse.copy(
-                playabilityStatus = baseResponse.playabilityStatus.copy(status = "OK", reason = null),
-                streamingData = PlayerResponse.StreamingData(
-                    formats = null,
-                    adaptiveFormats = pipedStreams.map { it.toPlayerFormat() },
-                    expiresInSeconds = 21600
-                )
-            )
+        if (!response.hasPlayableAudioFormat()) {
+            throw IllegalStateException("WEB_REMIX tidak menyediakan direct audio stream")
         }
-
-        lastResponse ?: tvResponse ?: throw IllegalStateException("No playable response from YouTube clients")
+        response
     }
+
     suspend fun next(endpoint: WatchEndpoint, continuation: String? = null): Result<NextResult> = runCatching {
         val response = innerTube.next(WEB_REMIX, endpoint.videoId, endpoint.playlistId, endpoint.playlistSetVideoId, endpoint.index, endpoint.params, continuation).body<NextResponse>()
         val title = response.contents.singleColumnMusicWatchNextResultsRenderer.tabbedRenderer.watchNextTabbedResultsRenderer.tabs[0].tabRenderer.content?.musicQueueRenderer?.header?.musicQueueHeaderRenderer?.subtitle?.runs?.firstOrNull()?.text
