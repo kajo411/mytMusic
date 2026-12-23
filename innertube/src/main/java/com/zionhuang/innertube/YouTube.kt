@@ -480,6 +480,21 @@ object YouTube {
     suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
         var lastResponse: PlayerResponse? = null
 
+        // Experiment: ask YouTube Music's own WEB_REMIX player endpoint first.
+        // InnerTube is already rooted at music.youtube.com and ytClient() supplies
+        // the Music origin, Referer, client identity and visitorData context.
+        val musicWebResponse = runCatching {
+            innerTube.player(WEB_REMIX, videoId, playlistId).body<PlayerResponse>()
+        }.getOrNull()
+        if (musicWebResponse != null) {
+            lastResponse = musicWebResponse
+            if (musicWebResponse.playabilityStatus.status == "OK" &&
+                musicWebResponse.hasPlayableAudioFormat()
+            ) {
+                return@runCatching musicWebResponse
+            }
+        }
+
         // A client can return HTTP errors as well as a non-OK playability status.
         // Isolate each attempt so one rejected client does not skip the fallbacks.
         if (this.cookie != null) {
