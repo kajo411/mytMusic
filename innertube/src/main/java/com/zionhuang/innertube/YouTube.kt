@@ -57,6 +57,39 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.net.Proxy
 
 /**
+ * Some YouTube clients report status=OK but return no direct audio URLs.
+ * Such a response must not stop the client fallback chain.
+ */
+fun PlayerResponse.hasPlayableAudioFormat(): Boolean =
+    streamingData?.adaptiveFormats?.any { it.isAudio && !it.url.isNullOrBlank() } == true
+
+private fun PipedResponse.AudioStream.toPlayerFormat() = PlayerResponse.StreamingData.Format(
+    itag = itag,
+    url = url,
+    mimeType = when (itag) {
+        139 -> "audio/mp4; codecs=\"mp4a.40.5\""
+        140, 141 -> "audio/mp4; codecs=\"mp4a.40.2\""
+        171, 172 -> "audio/webm; codecs=\"vorbis\""
+        249, 250, 251 -> "audio/webm; codecs=\"opus\""
+        else -> "audio/webm; codecs=\"opus\""
+    },
+    bitrate = bitrate,
+    width = null,
+    height = null,
+    contentLength = null,
+    quality = "medium",
+    fps = null,
+    qualityLabel = null,
+    averageBitrate = bitrate,
+    audioQuality = null,
+    approxDurationMs = null,
+    audioSampleRate = null,
+    audioChannels = null,
+    loudnessDb = null,
+    lastModified = null,
+)
+
+/**
  * Parse useful data with [InnerTube] sending requests.
  * Modified from [ViMusic](https://github.com/vfsfitvnm/ViMusic)
  */
@@ -429,36 +462,76 @@ object YouTube {
             }
     }
 
-    suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
-        var playerResponse: PlayerResponse
-        if (this.cookie != null) { // if logged in: try ANDROID_MUSIC client first because IOS client does not play age restricted songs
-            playerResponse = innerTube.player(ANDROID_MUSIC, videoId, playlistId).body<PlayerResponse>()
-            if (playerResponse.playabilityStatus.status == "OK") {
-                return@runCatching playerResponse
-            }
-        }
-        playerResponse = innerTube.player(IOS, videoId, playlistId).body<PlayerResponse>()
-        if (playerResponse.playabilityStatus.status == "OK") {
-            return@runCatching playerResponse
-        }
-        val safePlayerResponse = innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>()
-        if (safePlayerResponse.playabilityStatus.status != "OK") {
-            return@runCatching playerResponse
-        }
-        val audioStreams = innerTube.pipedStreams(videoId).body<PipedResponse>().audioStreams
-        safePlayerResponse.copy(
-            streamingData = safePlayerResponse.streamingData?.copy(
-                adaptiveFormats = safePlayerResponse.streamingData.adaptiveFormats.mapNotNull { adaptiveFormat ->
-                    audioStreams.find { it.bitrate == adaptiveFormat.bitrate }?.let {
-                        adaptiveFormat.copy(
-                            url = it.url
-                        )
-                    }
-                }
-            )
+    private suspend fun fetchPipedAudioStreams(videoId: String): List<PipedResponse.AudioStream> {
+        val instances = listOf(
+            "https://pipedapi.kavin.rocks",
+            "https://pipedapi.orangenet.cc",
+            "https://pipedapi.adminforge.de"
         )
+        for (instance in instances) {
+            val streams = runCatching {
+                innerTube.pipedStreams(instance, videoId).body<PipedResponse>().audioStreams
+            }.getOrNull()
+            if (!streams.isNullOrEmpty()) return streams
+        }
+        return emptyList()
     }
 
+    suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
+        var lastResponse: PlayerResponse? = null
+
+        // A client can return HTTP errors as well as a non-OK playability status.
+        // Isolate each attempt so one rejected client does not skip the fallbacks.
+        if (this.cookie != null) {
+            val androidMusic = runCatching {
+                innerTube.player(ANDROID_MUSIC, videoId, playlistId).body<PlayerResponse>()
+            }.getOrNull()
+            if (androidMusic != null) {
+                lastResponse = androidMusic
+                if (androidMusic.playabilityStatus.status == "OK" && androidMusic.hasPlayableAudioFormat()) {
+                    return@runCatching androidMusic
+                }
+            }
+        }
+
+        val iosResponse = runCatching {
+            innerTube.player(IOS, videoId, playlistId).body<PlayerResponse>()
+        }.getOrNull()
+        if (iosResponse != null) {
+            lastResponse = iosResponse
+            if (iosResponse.playabilityStatus.status == "OK" && iosResponse.hasPlayableAudioFormat()) {
+                return@runCatching iosResponse
+            }
+        }
+
+        val tvResponse = runCatching {
+            innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>()
+        }.getOrNull()
+        if (tvResponse != null) {
+            lastResponse = tvResponse
+            if (tvResponse.playabilityStatus.status == "OK" && tvResponse.hasPlayableAudioFormat()) {
+                return@runCatching tvResponse
+            }
+        }
+
+        // Piped is an independent stream resolver. Do not require TVHTML5 to be accepted:
+        // YouTube may reject that client while Piped can still resolve the video's audio.
+        val pipedStreams = fetchPipedAudioStreams(videoId)
+        if (pipedStreams.isNotEmpty()) {
+            val baseResponse = tvResponse ?: lastResponse
+                ?: throw IllegalStateException("No YouTube player response and no fallback stream")
+            return@runCatching baseResponse.copy(
+                playabilityStatus = baseResponse.playabilityStatus.copy(status = "OK", reason = null),
+                streamingData = PlayerResponse.StreamingData(
+                    formats = null,
+                    adaptiveFormats = pipedStreams.map { it.toPlayerFormat() },
+                    expiresInSeconds = 21600
+                )
+            )
+        }
+
+        lastResponse ?: tvResponse ?: throw IllegalStateException("No playable response from YouTube clients")
+    }
     suspend fun next(endpoint: WatchEndpoint, continuation: String? = null): Result<NextResult> = runCatching {
         val response = innerTube.next(WEB_REMIX, endpoint.videoId, endpoint.playlistId, endpoint.playlistSetVideoId, endpoint.index, endpoint.params, continuation).body<NextResponse>()
         val title = response.contents.singleColumnMusicWatchNextResultsRenderer.tabbedRenderer.watchNextTabbedResultsRenderer.tabs[0].tabRenderer.content?.musicQueueRenderer?.header?.musicQueueHeaderRenderer?.subtitle?.runs?.firstOrNull()?.text
