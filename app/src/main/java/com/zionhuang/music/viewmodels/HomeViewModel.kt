@@ -116,32 +116,29 @@ class HomeViewModel @Inject constructor(
                             .ifEmpty { return@mapNotNull null }
                     )
                 }
-        similarRecommendations.value = (artistRecommendations + songRecommendations).shuffled()
+        similarRecommendations.value = (artistRecommendations + songRecommendations)
+            .map { recommendation ->
+                recommendation.copy(items = recommendation.items.filterIsInstance<SongItem>())
+            }
+            .filter { it.items.isNotEmpty() }
+            .shuffled()
 
         YouTube.home().onSuccess { page ->
-            homePage.value = page.filterExplicit(hideExplicit)
+            homePage.value = page.filterExplicit(hideExplicit).copy(
+                sections = page.filterExplicit(hideExplicit).sections.mapNotNull { section ->
+                    section.copy(items = section.items.filterIsInstance<SongItem>())
+                        .takeIf { it.items.isNotEmpty() }
+                }
+            )
         }.onFailure {
             reportException(it)
         }
 
         YouTube.explore().onSuccess { page ->
-            val artists: Set<String>
-            val favouriteArtists: Set<String>
-            database.artistsByCreateDateAsc().first().let { list ->
-                artists = list.map(Artist::id).toHashSet()
-                favouriteArtists = list
-                    .filter { it.artist.bookmarkedAt != null }
-                    .map { it.id }
-                    .toHashSet()
-            }
+            // The home feed is audio-only; do not surface video-style discovery tiles.
             explorePage.value = page.copy(
-                newReleaseAlbums = page.newReleaseAlbums
-                    .sortedBy { album ->
-                        if (album.artists.orEmpty().any { it.id in favouriteArtists }) 0
-                        else if (album.artists.orEmpty().any { it.id in artists }) 1
-                        else 2
-                    }
-                    .filterExplicit(hideExplicit)
+                newReleaseAlbums = emptyList(),
+                moodAndGenres = emptyList()
             )
         }.onFailure {
             reportException(it)
