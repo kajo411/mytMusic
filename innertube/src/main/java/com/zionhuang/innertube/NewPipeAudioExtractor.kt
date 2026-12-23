@@ -83,10 +83,10 @@ internal object NewPipeAudioExtractor {
 
             val codec = stream.codec.orEmpty().lowercase()
             val mimeType = when {
-                "opus" in codec -> "audio/webm; codecs=\\"opus\\""
-                "vorbis" in codec -> "audio/webm; codecs=\\"vorbis\\""
-                "mp4a" in codec || "aac" in codec -> "audio/mp4; codecs=\\"mp4a.40.2\\""
-                else -> "audio/mp4; codecs=\\"mp4a.40.2\\""
+                "opus" in codec -> "audio/webm; codecs=\"opus\""
+                "vorbis" in codec -> "audio/webm; codecs=\"vorbis\""
+                "mp4a" in codec || "aac" in codec -> "audio/mp4; codecs=\"mp4a.40.2\""
+                else -> "audio/mp4; codecs=\"mp4a.40.2\""
             }
             val bitrate = stream.averageBitrate.takeIf { it > 0 }
                 ?: stream.bitrate.takeIf { it > 0 }
