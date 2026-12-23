@@ -514,8 +514,25 @@ object YouTube {
             }
         }
 
-        // Piped is an independent stream resolver. Do not require TVHTML5 to be accepted:
-        // YouTube may reject that client while Piped can still resolve the video's audio.
+        // NewPipeExtractor handles newer YouTube player responses, including SABR cases
+        // where Innertube reports no directly playable audio URL.
+        val extractedFormats = runCatching {
+            NewPipeAudioExtractor.extractAudioFormats(videoId)
+        }.getOrElse { emptyList() }
+        if (extractedFormats.isNotEmpty()) {
+            val baseResponse = tvResponse ?: lastResponse
+                ?: throw IllegalStateException("YouTube returned no player metadata for extracted audio")
+            return@runCatching baseResponse.copy(
+                playabilityStatus = baseResponse.playabilityStatus.copy(status = "OK", reason = null),
+                streamingData = PlayerResponse.StreamingData(
+                    formats = null,
+                    adaptiveFormats = extractedFormats,
+                    expiresInSeconds = 1800
+                )
+            )
+        }
+
+        // Piped remains the final fallback if both Innertube and NewPipe extraction fail.
         val pipedStreams = fetchPipedAudioStreams(videoId)
         if (pipedStreams.isNotEmpty()) {
             val baseResponse = tvResponse ?: lastResponse
