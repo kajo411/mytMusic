@@ -7,13 +7,14 @@ Native Android music player based on [InnerTune](https://github.com/z-huang/Inne
 
 ![Build status](https://img.shields.io/github/actions/workflow/status/kajo411/mytMusic/innertune-bootstrap.yml?branch=feature%2Fjadoodsp-add-only&label=latest%20build)
 
-- **Latest CI run:** [Build #42](https://github.com/kajo411/mytMusic/actions/runs/51482524344) — **IN PROGRESS**.
+- **Latest CI run:** [Build #42](https://github.com/kajo411/mytMusic/actions/runs/51482524344) — **FAILED**.
 - **Branch:** `feature/jadoodsp-add-only`
 - **Commit:** `f78b856`
-- **APK:** menunggu hasil build.
-- **Updated:** 2026-12-24T01:27:43.610Z
+- **Build step:** `failure` · **APK upload:** `skipped`
+- **APK:** APK belum tersedia sebagai artifact.
+- **Updated:** 2026-12-24T01:28:15.955Z
 
-<sub>Status ini diperbarui otomatis saat build dimulai dan saat hasil akhirnya tersedia. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
+<sub>Hasil CI bukan bukti aplikasi sudah diuji di perangkat. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
 <!-- BUILD_STATUS_END -->
 
 ## Development
