@@ -342,6 +342,10 @@
     <string name="clear_translation_models">Clear translation models</string>
     <string name="download_from_archive">Download from Internet Archive</string>
     <string name="album_artwork">Album artwork</string>
+    <string name="album_artwork_quality">Artwork quality</string>
+    <string name="artwork_quality_standard">Standard (512 px)</string>
+    <string name="artwork_quality_high">High (1200 px)</string>
+    <string name="artwork_quality_ultra">Ultra (2000 px)</string>
     <string name="crop_album_art">Crop album artwork</string>
     <string name="rotate_album_art">Rotate album artwork while playing</string>
     <string name="show_album_art_shadow">Show artwork shadow</string>
