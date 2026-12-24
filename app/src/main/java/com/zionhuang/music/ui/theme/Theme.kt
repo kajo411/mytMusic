@@ -45,7 +45,7 @@ fun Bitmap.extractThemeColor(): Color {
         .maximumColorCount(8)
         .generate()
         .swatches
-        .associate { it.rgb to it.population }
+        .associate { swatch: Palette.Swatch -> swatch.rgb to swatch.population }
     val rankedColors = Score.score(colorsToPopulation)
     return Color(rankedColors.first())
 }
