@@ -75,7 +75,7 @@ fun PlayerSettings(
 
         SwitchPreference(
             title = { Text(stringResource(R.string.player_backdrop_blur)) },
-            icon = { Icon(painterResource(R.drawable.blur_on), null) },
+            icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
             checked = playerBackdropBlur,
             onCheckedChange = onPlayerBackdropBlurChange
         )
@@ -83,7 +83,7 @@ fun PlayerSettings(
         SwitchPreference(
             title = { Text(stringResource(R.string.high_refresh_rate)) },
             description = stringResource(R.string.high_refresh_rate_desc),
-            icon = { Icon(painterResource(R.drawable.speed), null) },
+            icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
             checked = highRefreshRate,
             onCheckedChange = onHighRefreshRateChange
         )
