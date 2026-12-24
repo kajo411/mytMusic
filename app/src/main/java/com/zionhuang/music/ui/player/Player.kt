@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -231,6 +232,7 @@ fun BottomSheetPlayer(
                     text = mediaMetadata.title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
+                    color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -280,7 +282,7 @@ fun BottomSheetPlayer(
                     Text(
                         text = artist.name,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = Color.White.copy(alpha = 0.82f),
                         maxLines = 1,
                         modifier = Modifier
                             .clickable(enabled = artist.id != null) {
@@ -293,7 +295,7 @@ fun BottomSheetPlayer(
                         Text(
                             text = ", ",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.secondary
+                            color = Color.White.copy(alpha = 0.82f)
                         )
                     }
                 }
@@ -354,6 +356,7 @@ fun BottomSheetPlayer(
                 Text(
                     text = makeTimeString(sliderPosition ?: position),
                     style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.72f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -361,6 +364,7 @@ fun BottomSheetPlayer(
                 Text(
                     text = if (duration != C.TIME_UNSET) makeTimeString(duration) else "",
                     style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.72f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -491,8 +495,10 @@ fun BottomSheetPlayer(
                     ) {
                         Spacer(Modifier.weight(1f))
 
-                        mediaMetadata?.let {
-                            controlsContent(it)
+                        CompositionLocalProvider(LocalContentColor provides Color.White) {
+                            mediaMetadata?.let {
+                                controlsContent(it)
+                            }
                         }
 
                         Spacer(Modifier.weight(1f))
@@ -517,8 +523,10 @@ fun BottomSheetPlayer(
                         )
                     }
 
-                    mediaMetadata?.let {
-                        controlsContent(it)
+                    CompositionLocalProvider(LocalContentColor provides Color.White) {
+                        mediaMetadata?.let {
+                            controlsContent(it)
+                        }
                     }
 
                     Spacer(Modifier.height(24.dp))
