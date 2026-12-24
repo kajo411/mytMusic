@@ -11,6 +11,10 @@ val PureBlackKey = booleanPreferencesKey("pureBlack")
 val PlayerTextAlignmentKey = stringPreferencesKey("playerTextAlignment")
 val SliderStyleKey = stringPreferencesKey("sliderStyle")
 
+val ShowPlayerArtworkKey = booleanPreferencesKey("showPlayerArtwork")
+val PlayerBackdropBlurKey = booleanPreferencesKey("playerBackdropBlur")
+val HighRefreshRateKey = booleanPreferencesKey("highRefreshRate")
+
 enum class SliderStyle {
     DEFAULT, SQUIGGLY
 }
