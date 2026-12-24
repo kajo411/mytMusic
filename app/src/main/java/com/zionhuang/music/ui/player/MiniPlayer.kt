@@ -48,6 +48,7 @@ import com.zionhuang.music.constants.MiniPlayerHeight
 import com.zionhuang.music.constants.ThumbnailCornerRadius
 import com.zionhuang.music.extensions.togglePlayPause
 import com.zionhuang.music.models.MediaMetadata
+import com.zionhuang.music.ui.utils.resize
 
 @Composable
 fun MiniPlayer(
@@ -72,7 +73,7 @@ fun MiniPlayer(
         // to the expanded Vivi-inspired player without changing its controls.
         mediaMetadata?.thumbnailUrl?.let { artwork ->
             AsyncImage(
-                model = artwork,
+                model = artwork.resize(1200, 1200),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -163,7 +164,7 @@ fun MiniMediaInfo(
     ) {
         Box(modifier = Modifier.padding(6.dp)) {
             AsyncImage(
-                model = mediaMetadata.thumbnailUrl,
+                model = mediaMetadata.thumbnailUrl?.resize(1200, 1200),
                 contentDescription = null,
                 modifier = Modifier
                     .size(48.dp)
