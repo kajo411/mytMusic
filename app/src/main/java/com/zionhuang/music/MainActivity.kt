@@ -103,6 +103,7 @@ import com.zionhuang.music.constants.DarkModeKey
 import com.zionhuang.music.constants.DefaultOpenTabKey
 import com.zionhuang.music.constants.DisableScreenshotKey
 import com.zionhuang.music.constants.DynamicThemeKey
+import com.zionhuang.music.constants.HighRefreshRateKey
 import com.zionhuang.music.constants.MiniPlayerHeight
 import com.zionhuang.music.constants.NavigationBarAnimationSpec
 import com.zionhuang.music.constants.NavigationBarHeight
@@ -233,6 +234,28 @@ class MainActivity : ComponentActivity() {
             }
 
             val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
+            val highRefreshRate by rememberPreference(HighRefreshRateKey, defaultValue = true)
+            DisposableEffect(highRefreshRate) {
+                val originalModeId = window.attributes.preferredDisplayModeId
+                if (highRefreshRate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    val display = window.decorView.display
+                    val highestRefreshMode = display?.supportedModes?.maxByOrNull { it.refreshRate }
+                    if (highestRefreshMode != null) {
+                        window.attributes = window.attributes.apply {
+                            preferredDisplayModeId = highestRefreshMode.modeId
+                        }
+                    }
+                } else if (!highRefreshRate) {
+                    window.attributes = window.attributes.apply {
+                        preferredDisplayModeId = originalModeId
+                    }
+                }
+                onDispose {
+                    window.attributes = window.attributes.apply {
+                        preferredDisplayModeId = originalModeId
+                    }
+                }
+            }
             val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
             val pureBlack by rememberPreference(PureBlackKey, defaultValue = false)
             val isSystemInDarkTheme = isSystemInDarkTheme()
