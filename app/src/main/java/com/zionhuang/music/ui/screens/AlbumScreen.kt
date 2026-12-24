@@ -99,6 +99,7 @@ import com.zionhuang.music.ui.menu.SongMenu
 import com.zionhuang.music.ui.menu.SongSelectionMenu
 import com.zionhuang.music.ui.menu.YouTubeAlbumMenu
 import com.zionhuang.music.ui.utils.backToMain
+import com.zionhuang.music.ui.utils.rememberArtworkUrl
 import com.zionhuang.music.viewmodels.AlbumViewModel
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -181,7 +182,7 @@ fun AlbumScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         AsyncImage(
-                            model = albumWithSongs.album.thumbnailUrl,
+                            model = rememberArtworkUrl(albumWithSongs.album.thumbnailUrl),
                             contentDescription = null,
                             modifier = Modifier
                                 .size(AlbumThumbnailSize)
