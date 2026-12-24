@@ -695,10 +695,6 @@ class MusicService : MediaLibraryService(),
         }
     }
 
-    private companion object {
-        const val FALLBACK_STREAM_TTL_MS = 15 * 60 * 1000L
-    }
-
     private fun createMediaSourceFactory() =
         DefaultMediaSourceFactory(
             createDataSourceFactory(),
@@ -797,6 +793,7 @@ class MusicService : MediaLibraryService(),
     }
 
     companion object {
+        const val FALLBACK_STREAM_TTL_MS = 15 * 60 * 1000L
         const val ROOT = "root"
         const val SONG = "song"
         const val ARTIST = "artist"
