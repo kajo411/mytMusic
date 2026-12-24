@@ -55,10 +55,10 @@ jobs:
                 return;
               }
               const updated = content.includes('<!-- BUILD_STATUS_START -->')
-                ? content.replace(/<!-- BUILD_STATUS_START -->[\\s\\S]*?<!-- BUILD_STATUS_END -->/, block)
+                ? content.replace(/<!-- BUILD_STATUS_START -->[\s\S]*?<!-- BUILD_STATUS_END -->/, block)
                 : content.includes('## Build progress')
                   ? content.replace(/## Build progress[\s\S]*?(?=\n## )/, block + '\n\n')
-                  : content.replace(/(?=\n## Features)/, block + '\n\n');
+                  : content.replace(/(?=\n## Fitur)/, block + '\n\n');
               try {
                 await github.rest.repos.createOrUpdateFileContents({
                   owner, repo, path: 'README.md', branch: context.ref.replace('refs/heads/', ''),
@@ -140,10 +140,10 @@ jobs:
                 return;
               }
               const updated = content.includes('<!-- BUILD_STATUS_START -->')
-                ? content.replace(/<!-- BUILD_STATUS_START -->[\\s\\S]*?<!-- BUILD_STATUS_END -->/, block)
+                ? content.replace(/<!-- BUILD_STATUS_START -->[\s\S]*?<!-- BUILD_STATUS_END -->/, block)
                 : content.includes('## Build progress')
                   ? content.replace(/## Build progress[\s\S]*?(?=\n## )/, block + '\n\n')
-                  : content.replace(/(?=\n## Features)/, block + '\n\n');
+                  : content.replace(/(?=\n## Fitur)/, block + '\n\n');
               try {
                 await github.rest.repos.createOrUpdateFileContents({
                   owner, repo, path: 'README.md', branch: context.ref.replace('refs/heads/', ''),
