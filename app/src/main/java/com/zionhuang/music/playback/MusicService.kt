@@ -25,6 +25,7 @@ import androidx.media3.common.Player.STATE_IDLE
 import androidx.media3.common.Timeline
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.CacheDataSource
@@ -137,6 +138,7 @@ import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.time.LocalDateTime
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.math.min
 import kotlin.math.pow
@@ -192,6 +194,10 @@ class MusicService : MediaLibraryService(),
     private lateinit var mediaSession: MediaLibrarySession
 
     private var isAudioEffectSessionOpened = false
+
+    // Keep resolved stream URLs reachable so a rejected URL can be invalidated on playback error.
+    private val songUrlCache = ConcurrentHashMap<String, Triple<String, Long, Map<String, String>>>()
+    private var retried402MediaId: String? = null
 
     private var discordRpc: DiscordRPC? = null
 
@@ -533,6 +539,7 @@ class MusicService : MediaLibraryService(),
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        if (mediaItem?.mediaId != retried402MediaId) retried402MediaId = null
         // Auto load more songs
         if (dataStore.get(AutoLoadMoreKey, true) &&
             reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
@@ -593,6 +600,29 @@ class MusicService : MediaLibraryService(),
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        val responseCode = generateSequence<Throwable>(error) { it.cause }
+            .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+            .firstOrNull()
+            ?.responseCode
+        val mediaId = player.currentMediaItem?.mediaId
+
+        // A 402 can be returned when a previously resolved signed URL is reused for a seek.
+        // Invalidate it and reopen the same item once at the last playback position.
+        if (responseCode == 402 && mediaId != null && retried402MediaId != mediaId && isInternetAvailable(this)) {
+            retried402MediaId = mediaId
+            songUrlCache.remove(mediaId)
+            val position = player.currentPosition.coerceAtLeast(0L)
+            val playWhenReady = player.playWhenReady
+            scope.launch {
+                delay(250)
+                if (player.currentMediaItem?.mediaId != mediaId) return@launch
+                player.seekTo(player.currentMediaItemIndex, position)
+                player.prepare()
+                player.playWhenReady = playWhenReady
+            }
+            return
+        }
+
         if (dataStore.get(AutoSkipNextOnErrorKey, false) &&
             isInternetAvailable(this) &&
             player.hasNextMediaItem()
@@ -625,7 +655,6 @@ class MusicService : MediaLibraryService(),
 
     // Resolve only streams with usable URLs; expired signed URLs are refreshed before reuse.
     private fun createDataSourceFactory(): DataSource.Factory {
-        val songUrlCache = HashMap<String, Triple<String, Long, Map<String, String>>>()
         return ResolvingDataSource.Factory(createCacheDataSource()) { dataSpec ->
             val mediaId = dataSpec.key ?: error("No media id")
 
