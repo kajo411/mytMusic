@@ -107,6 +107,8 @@ object YouTube {
         set(value) {
             innerTube.visitorData = value
         }
+
+    var onVisitorDataRefreshed: (suspend (String) -> Unit)? = null
     var cookie: String?
         get() = innerTube.cookie
         set(value) {
@@ -500,6 +502,7 @@ object YouTube {
                     // Refresh it before retrying instead of repeating the identical request.
                     visitorData().getOrNull()?.let { refreshedVisitorData ->
                         visitorData = refreshedVisitorData
+                        onVisitorDataRefreshed?.invoke(refreshedVisitorData)
                     }
                     delay(300)
                     continue
