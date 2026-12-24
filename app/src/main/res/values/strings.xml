@@ -347,4 +347,6 @@
     <string name="show_album_art_shadow">Show artwork shadow</string>
     <string name="album_art_shadow_elevation">Shadow elevation: %1$d dp</string>
     <string name="album_art_corner_radius">Artwork corner radius: %1$d dp</string>
+    <string name="swipe_artwork_to_change_songs">Swipe artwork to change songs</string>
+    <string name="artwork_swipe_sensitivity">Swipe sensitivity: %1$d%%</string>
 </resources>
