@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -17,12 +22,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.zionhuang.music.LocalPlayerConnection
 import com.zionhuang.music.constants.PlayerHorizontalPadding
+import com.zionhuang.music.constants.CropAlbumArtKey
+import com.zionhuang.music.constants.RotatingThumbnailKey
+import com.zionhuang.music.constants.ShowPlayerThumbnailShadowKey
+import com.zionhuang.music.constants.PlayerThumbnailShadowElevationKey
+import com.zionhuang.music.constants.ThumbnailCornerRadiusKey
 import com.zionhuang.music.constants.ShowLyricsKey
 import com.zionhuang.music.constants.ThumbnailCornerRadius
 import com.zionhuang.music.ui.component.Lyrics
@@ -38,6 +51,23 @@ fun Thumbnail(
 
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val error by playerConnection.error.collectAsState()
+    val isPlaying by playerConnection.isPlaying.collectAsState()
+
+    val cropAlbumArt by rememberPreference(CropAlbumArtKey, defaultValue = false)
+    val rotatingThumbnail by rememberPreference(RotatingThumbnailKey, defaultValue = false)
+    val showArtworkShadow by rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = false)
+    val artworkShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
+    val artworkCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
+    val artworkShape = RoundedCornerShape((artworkCornerRadius * 2f).dp)
+    val rotationTransition = rememberInfiniteTransition(label = "albumArtworkRotation")
+    val artworkRotation by rotationTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = if (isPlaying && rotatingThumbnail) 360f else 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 20_000, easing = LinearEasing)
+        ),
+        label = "albumArtworkRotation"
+    )
 
     val showLyrics by rememberPreference(ShowLyricsKey, false)
 
@@ -66,9 +96,12 @@ fun Thumbnail(
                 AsyncImage(
                     model = mediaMetadata?.thumbnailUrl,
                     contentDescription = null,
+                    contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(ThumbnailCornerRadius * 2))
+                        .shadow(if (showArtworkShadow) artworkShadowElevation.dp else 0.dp, artworkShape)
+                        .clip(artworkShape)
+                        .graphicsLayer { rotationZ = artworkRotation }
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onDoubleTap = { offset ->
