@@ -205,7 +205,7 @@ fun AlbumScreen(
                                 withStyle(
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Normal,
-                                        color = MaterialTheme.colorScheme.onBackground
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     ).toSpanStyle()
                                 ) {
                                     albumWithSongs.artists.fastForEachIndexed { index, artist ->
