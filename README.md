@@ -5,10 +5,10 @@ Native Android music player based on [InnerTune](https://github.com/z-huang/Inne
 <!-- BUILD-STATUS:START -->
 ## Build progress
 
-- **Status terbaru:** [FAILED — Build #33](https://github.com/kajo411/mytMusic/actions/runs/51478055859) (`main`).
-- **Progres pipeline:** 67% — 4 dari 6 langkah utama berhasil; langkah build gagal.
+- **Status terbaru:** [FAILED — Build #35](https://github.com/kajo411/mytMusic/actions/runs/51478370563) (main).
+- **Progres pipeline:** 0% — 0 dari 0 langkah selesai.
 - **APK:** belum tersedia pada run ini.
-- **Terakhir diperbarui:** 24 Desember 2026.
+- **Terakhir diperbarui:** 2026-12-24 01:01:15 UTC.
 
 Persentase menunjukkan langkah CI yang selesai, bukan persentase fitur aplikasi.
 <!-- BUILD-STATUS:END -->
