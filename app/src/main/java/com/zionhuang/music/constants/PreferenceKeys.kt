@@ -21,6 +21,8 @@ val RotatingThumbnailKey = booleanPreferencesKey("rotatingThumbnail")
 val ShowPlayerThumbnailShadowKey = booleanPreferencesKey("showPlayerThumbnailShadow")
 val PlayerThumbnailShadowElevationKey = floatPreferencesKey("playerThumbnailShadowElevation")
 val ThumbnailCornerRadiusKey = floatPreferencesKey("thumbnailCornerRadius")
+val SwipeThumbnailKey = booleanPreferencesKey("swipeThumbnail")
+val SwipeSensitivityKey = floatPreferencesKey("swipeSensitivity")
 
 enum class SliderStyle {
     DEFAULT, SQUIGGLY
