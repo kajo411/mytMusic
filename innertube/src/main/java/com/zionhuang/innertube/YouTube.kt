@@ -54,6 +54,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.delay
 import java.net.Proxy
 
 /**
@@ -478,18 +479,25 @@ object YouTube {
     }
 
     suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
-        // Strict audio route: all stream metadata comes from YouTube Music WEB_REMIX.
-        // Do not silently switch to another YouTube client or third-party extractor.
-        val response = innerTube.player(WEB_REMIX, videoId, playlistId).body<PlayerResponse>()
-        if (response.playabilityStatus.status != "OK") {
-            throw IllegalStateException(
-                response.playabilityStatus.reason ?: "WEB_REMIX tidak mengizinkan pemutaran audio"
-            )
+        // Keep WEB_REMIX as the only playback source. Retry its transient reload response
+        // once, rather than switching to a different client or an unrelated recording.
+        for (attempt in 0..1) {
+            val response = innerTube.player(WEB_REMIX, videoId, playlistId).body<PlayerResponse>()
+            if (response.playabilityStatus.status != "OK") {
+                val reason = response.playabilityStatus.reason
+                    ?: "WEB_REMIX tidak mengizinkan pemutaran audio"
+                if (attempt == 0 && reason.contains("page needs to be reloaded", ignoreCase = true)) {
+                    delay(700)
+                    continue
+                }
+                throw IllegalStateException(reason)
+            }
+            if (!response.hasPlayableAudioFormat()) {
+                throw IllegalStateException("WEB_REMIX tidak menyediakan direct audio stream")
+            }
+            return@runCatching response
         }
-        if (!response.hasPlayableAudioFormat()) {
-            throw IllegalStateException("WEB_REMIX tidak menyediakan direct audio stream")
-        }
-        response
+        throw IllegalStateException("WEB_REMIX masih meminta halaman dimuat ulang")
     }
 
     suspend fun next(endpoint: WatchEndpoint, continuation: String? = null): Result<NextResult> = runCatching {
