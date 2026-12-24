@@ -498,7 +498,7 @@ fun BottomSheetPlayer(
                                 modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection)
                             )
                         } else {
-                            Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.fillMaxSize())
                         }
                     }
 
@@ -508,13 +508,13 @@ fun BottomSheetPlayer(
                             .weight(1f)
                             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
                     ) {
-                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.fillMaxSize())
 
                         mediaMetadata?.let {
                             controlsContent(it)
                         }
 
-                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.fillMaxSize())
                     }
                 }
             }
@@ -536,7 +536,7 @@ fun BottomSheetPlayer(
                                 modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection)
                             )
                         } else {
-                            Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.fillMaxSize())
                         }
                     }
 
