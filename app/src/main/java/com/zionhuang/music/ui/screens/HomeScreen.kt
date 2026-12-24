@@ -357,16 +357,14 @@ fun HomeScreen(
                 }
             }
 
-            // Vivi-inspired Daily Discover hero, powered by the first existing
-            // Quick Picks result so this is presentation-only and needs no new API.
-            quickPicks?.firstOrNull()?.let { featuredSong ->
-                item(key = "vivi_daily_discover") {
+            (homePage?.sections?.firstOrNull()?.items?.firstOrNull() as? SongItem)?.let { featuredSong ->
+                item(key = "apple_music_featured") {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp)
-                            .height(188.dp)
-                            .clip(RoundedCornerShape(24.dp))
+                            .height(224.dp)
+                            .clip(RoundedCornerShape(26.dp))
                             .combinedClickable(
                                 onClick = {
                                     playerConnection.playQueue(
@@ -387,9 +385,9 @@ fun HomeScreen(
                                 .background(
                                     Brush.verticalGradient(
                                         colors = listOf(
-                                            Color.Black.copy(alpha = 0.08f),
-                                            Color.Black.copy(alpha = 0.28f),
-                                            Color.Black.copy(alpha = 0.84f)
+                                            Color.Black.copy(alpha = 0.04f),
+                                            Color.Black.copy(alpha = 0.22f),
+                                            Color(0xFF171015).copy(alpha = 0.94f)
                                         )
                                     )
                                 )
@@ -400,23 +398,23 @@ fun HomeScreen(
                                 .padding(horizontal = 20.dp, vertical = 18.dp)
                         ) {
                             Text(
-                                text = "DAILY DISCOVER",
+                                text = "PILIHAN GLOBAL",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White.copy(alpha = 0.78f)
                             )
                             Text(
                                 text = featuredSong.title,
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = featuredSong.artists.joinToString { it.name },
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.82f),
+                                color = Color.White.copy(alpha = 0.84f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
