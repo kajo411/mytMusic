@@ -20,6 +20,9 @@ import androidx.navigation.NavController
 import com.zionhuang.music.LocalPlayerAwareWindowInsets
 import com.zionhuang.music.R
 import com.zionhuang.music.constants.AudioNormalizationKey
+import com.zionhuang.music.constants.HighRefreshRateKey
+import com.zionhuang.music.constants.PlayerBackdropBlurKey
+import com.zionhuang.music.constants.ShowPlayerArtworkKey
 import com.zionhuang.music.constants.AudioQuality
 import com.zionhuang.music.constants.AudioQualityKey
 import com.zionhuang.music.constants.AutoLoadMoreKey
@@ -42,6 +45,9 @@ fun PlayerSettings(
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val (audioQuality, onAudioQualityChange) = rememberEnumPreference(AudioQualityKey, defaultValue = AudioQuality.AUTO)
+    val (showPlayerArtwork, onShowPlayerArtworkChange) = rememberPreference(ShowPlayerArtworkKey, defaultValue = true)
+    val (playerBackdropBlur, onPlayerBackdropBlurChange) = rememberPreference(PlayerBackdropBlurKey, defaultValue = true)
+    val (highRefreshRate, onHighRefreshRateChange) = rememberPreference(HighRefreshRateKey, defaultValue = true)
     val (persistentQueue, onPersistentQueueChange) = rememberPreference(PersistentQueueKey, defaultValue = true)
     val (skipSilence, onSkipSilenceChange) = rememberPreference(SkipSilenceKey, defaultValue = false)
     val (audioNormalization, onAudioNormalizationChange) = rememberPreference(AudioNormalizationKey, defaultValue = true)
@@ -58,6 +64,28 @@ fun PlayerSettings(
 
         PreferenceGroupTitle(
             title = stringResource(R.string.player)
+        )
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.show_player_artwork)) },
+            icon = { Icon(painterResource(R.drawable.album), null) },
+            checked = showPlayerArtwork,
+            onCheckedChange = onShowPlayerArtworkChange
+        )
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.player_backdrop_blur)) },
+            icon = { Icon(painterResource(R.drawable.blur_on), null) },
+            checked = playerBackdropBlur,
+            onCheckedChange = onPlayerBackdropBlurChange
+        )
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.high_refresh_rate)) },
+            description = stringResource(R.string.high_refresh_rate_desc),
+            icon = { Icon(painterResource(R.drawable.speed), null) },
+            checked = highRefreshRate,
+            onCheckedChange = onHighRefreshRateChange
         )
 
         EnumListPreference(
