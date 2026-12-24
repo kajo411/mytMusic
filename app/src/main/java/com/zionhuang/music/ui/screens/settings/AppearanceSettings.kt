@@ -54,6 +54,8 @@ import com.zionhuang.music.constants.RotatingThumbnailKey
 import com.zionhuang.music.constants.ShowPlayerThumbnailShadowKey
 import com.zionhuang.music.constants.PlayerThumbnailShadowElevationKey
 import com.zionhuang.music.constants.ThumbnailCornerRadiusKey
+import com.zionhuang.music.constants.SwipeThumbnailKey
+import com.zionhuang.music.constants.SwipeSensitivityKey
 import com.zionhuang.music.constants.SliderStyle
 import com.zionhuang.music.constants.SliderStyleKey
 import com.zionhuang.music.ui.component.DefaultDialog
@@ -85,6 +87,8 @@ fun AppearanceSettings(
     val (showArtworkShadow, onShowArtworkShadowChange) = rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = false)
     val (artworkShadowElevation, onArtworkShadowElevationChange) = rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
     val (artworkCornerRadius, onArtworkCornerRadiusChange) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
+    val (swipeThumbnail, onSwipeThumbnailChange) = rememberPreference(SwipeThumbnailKey, defaultValue = true)
+    val (swipeSensitivity, onSwipeSensitivityChange) = rememberPreference(SwipeSensitivityKey, defaultValue = 0.73f)
 
     val isSystemInDarkTheme = isSystemInDarkTheme()
     val useDarkTheme = remember(darkMode, isSystemInDarkTheme) {
@@ -280,6 +284,24 @@ fun AppearanceSettings(
             checked = rotatingThumbnail,
             onCheckedChange = onRotatingThumbnailChange
         )
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.swipe_artwork_to_change_songs)) },
+            icon = { Icon(painterResource(R.drawable.skip_next), null) },
+            checked = swipeThumbnail,
+            onCheckedChange = onSwipeThumbnailChange
+        )
+
+        AnimatedVisibility(swipeThumbnail) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.artwork_swipe_sensitivity, (swipeSensitivity * 100).toInt()))
+                Slider(
+                    value = swipeSensitivity,
+                    valueRange = 0f..1f,
+                    onValueChange = onSwipeSensitivityChange
+                )
+            }
+        }
 
         SwitchPreference(
             title = { Text(stringResource(R.string.show_album_art_shadow)) },
