@@ -44,12 +44,12 @@ jobs:
               '',
               '<sub>Status ini diperbarui otomatis saat build dimulai dan saat hasil akhirnya tersedia. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>',
               '<!-- BUILD_STATUS_END -->'
-            ].join('\\n');
+            ].join('\n');
             const file = await github.rest.repos.getContent({ owner, repo, path: 'README.md', ref: 'main' });
             const content = Buffer.from(file.data.content, 'base64').toString('utf8');
             const updated = content.includes('<!-- BUILD_STATUS_START -->')
-              ? content.replace(/<!-- BUILD_STATUS_START -->[\\s\\S]*?<!-- BUILD_STATUS_END -->/, block)
-              : content.replace(/## Build progress[\\s\\S]*?(?=\\n## Development)/, block + '\\n\\n');
+              ? content.replace(/<!-- BUILD_STATUS_START -->[\s\S]*?<!-- BUILD_STATUS_END -->/, block)
+              : content.replace(/## Build progress[\s\S]*?(?=\n## Development)/, block + '\n\n');
             await github.rest.repos.createOrUpdateFileContents({
               owner, repo, path: 'README.md', branch: 'main',
               message: 'docs: update live build status (started)',
@@ -113,12 +113,12 @@ jobs:
               '',
               '<sub>Hasil CI bukan bukti aplikasi sudah diuji di perangkat. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>',
               '<!-- BUILD_STATUS_END -->'
-            ].join('\\n');
+            ].join('\n');
             const file = await github.rest.repos.getContent({ owner, repo, path: 'README.md', ref: 'main' });
             const content = Buffer.from(file.data.content, 'base64').toString('utf8');
             const updated = content.includes('<!-- BUILD_STATUS_START -->')
-              ? content.replace(/<!-- BUILD_STATUS_START -->[\\s\\S]*?<!-- BUILD_STATUS_END -->/, block)
-              : content.replace(/## Build progress[\\s\\S]*?(?=\\n## Development)/, block + '\\n\\n');
+              ? content.replace(/<!-- BUILD_STATUS_START -->[\s\S]*?<!-- BUILD_STATUS_END -->/, block)
+              : content.replace(/## Build progress[\s\S]*?(?=\n## Development)/, block + '\n\n');
             await github.rest.repos.createOrUpdateFileContents({
               owner, repo, path: 'README.md', branch: 'main',
               message: 'docs: update live build status (' + conclusion.toLowerCase() + ')',
