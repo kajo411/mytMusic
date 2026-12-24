@@ -23,6 +23,11 @@ val PlayerThumbnailShadowElevationKey = floatPreferencesKey("playerThumbnailShad
 val ThumbnailCornerRadiusKey = floatPreferencesKey("thumbnailCornerRadius")
 val SwipeThumbnailKey = booleanPreferencesKey("swipeThumbnail")
 val SwipeSensitivityKey = floatPreferencesKey("swipeSensitivity")
+val AlbumArtworkQualityKey = stringPreferencesKey("albumArtworkQuality")
+
+enum class AlbumArtworkQuality(val pixels: Int) {
+    STANDARD(512), HIGH(1200), ULTRA(2000)
+}
 
 enum class SliderStyle {
     DEFAULT, SQUIGGLY
