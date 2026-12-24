@@ -5,7 +5,7 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(21)
 }
 
 dependencies {
@@ -15,7 +15,5 @@ dependencies {
     implementation(libs.ktor.serialization.json)
     implementation(libs.ktor.client.encoding)
     implementation(libs.brotli)
-    // Maintained YouTube extractor with the SABR stream fallback fixes.
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
     testImplementation(libs.junit)
 }

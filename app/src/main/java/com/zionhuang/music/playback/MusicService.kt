@@ -51,6 +51,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.zionhuang.innertube.YouTube
+import com.vivimusic.tubex.StreamQuality
+import com.vivimusic.tubex.TubeX
 import com.zionhuang.innertube.models.SongItem
 import com.zionhuang.innertube.models.WatchEndpoint
 import com.zionhuang.innertube.models.response.PlayerResponse
@@ -193,6 +195,7 @@ class MusicService : MediaLibraryService(),
 
     override fun onCreate() {
         super.onCreate()
+        TubeX.initialize(applicationContext)
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider(this, { NOTIFICATION_ID }, CHANNEL_ID, R.string.music_player)
                 .apply {
@@ -620,7 +623,7 @@ class MusicService : MediaLibraryService(),
 
     // Resolve only streams with usable URLs; expired signed URLs are refreshed before reuse.
     private fun createDataSourceFactory(): DataSource.Factory {
-        val songUrlCache = HashMap<String, Pair<String, Long>>()
+        val songUrlCache = HashMap<String, Triple<String, Long, Map<String, String>>>()
         return ResolvingDataSource.Factory(createCacheDataSource()) { dataSpec ->
             val mediaId = dataSpec.key ?: error("No media id")
 
@@ -631,67 +634,97 @@ class MusicService : MediaLibraryService(),
                 return@Factory dataSpec
             }
 
-            songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let {
+            songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let { cached ->
                 scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
-                return@Factory dataSpec.withUri(it.first.toUri())
+                return@Factory dataSpec.buildUpon()
+                    .setUri(cached.first.toUri())
+                    .setHttpRequestHeaders(cached.third)
+                    .build()
             }
 
-            // Check whether format exists so that users from older version can view format details
-            // There may be inconsistent between the downloaded file and the displayed info if user change audio quality frequently
+            // WEB_REMIX stays first. TubeX only runs when it cannot provide a direct stream,
+            // and it resolves the exact same YouTube video ID rather than searching for a substitute.
             val playedFormat = runBlocking(Dispatchers.IO) { database.format(mediaId).first() }
-            // WEB_REMIX remains primary. If it returns the global reload error or no direct
-            // URL, resolve the same videoId through NewPipeExtractor (never a different track).
             val playerResponse = runBlocking(Dispatchers.IO) {
                 YouTube.player(mediaId).getOrNull()
             }
             val webRemixFormats = playerResponse?.streamingData?.adaptiveFormats
                 ?.filter { it.isAudio && !it.url.isNullOrBlank() }
                 .orEmpty()
-            val extractedFormats = if (webRemixFormats.isEmpty()) {
-                runCatching {
-                    YouTube.fallbackAudioFormats(mediaId)
-                }.getOrDefault(emptyList())
+            val webRemixFormat = if (playedFormat != null) {
+                webRemixFormats.firstOrNull { it.itag == playedFormat.itag }
+                    ?: webRemixFormats.maxByOrNull { it.bitrate }
             } else {
-                emptyList()
-            }
-            val availableFormats = webRemixFormats + extractedFormats
-            val format = if (playedFormat != null) {
-                availableFormats.firstOrNull { it.itag == playedFormat.itag }
-                    ?: availableFormats.maxByOrNull { it.bitrate }
-            } else {
-                availableFormats.maxByOrNull {
+                webRemixFormats.maxByOrNull {
                     it.bitrate * when (audioQuality) {
                         AudioQuality.AUTO -> if (connectivityManager.isActiveNetworkMetered) -1 else 1
                         AudioQuality.HIGH -> 1
                         AudioQuality.LOW -> -1
                     } + (if (it.mimeType.startsWith("audio/webm")) 10240 else 0)
                 }
-            } ?: throw PlaybackException(
-                getString(R.string.error_no_stream),
-                null,
-                ERROR_CODE_NO_STREAM
-            )
+            }
+
+            val tubeXData = if (webRemixFormat == null) {
+                runBlocking(Dispatchers.IO) {
+                    TubeX.resolveStream(
+                        videoId = mediaId,
+                        quality = when (audioQuality) {
+                            AudioQuality.AUTO -> StreamQuality.AUTO
+                            AudioQuality.HIGH -> StreamQuality.HIGH
+                            AudioQuality.LOW -> StreamQuality.LOW
+                        },
+                        connectivityManager = connectivityManager
+                    ).getOrNull()
+                }
+            } else {
+                null
+            }
+
+            val tubeXFormat = tubeXData?.format
+            if (webRemixFormat == null && tubeXFormat == null) {
+                throw PlaybackException(
+                    getString(R.string.error_no_stream),
+                    null,
+                    ERROR_CODE_NO_STREAM
+                )
+            }
+
+            val itag = webRemixFormat?.itag ?: tubeXFormat!!.itag
+            val mimeType = webRemixFormat?.mimeType ?: tubeXFormat!!.mimeType
+            val bitrate = webRemixFormat?.bitrate ?: tubeXFormat!!.bitrate
+            val sampleRate = webRemixFormat?.audioSampleRate ?: tubeXFormat?.audioSampleRate
+            val contentLength = webRemixFormat?.contentLength ?: tubeXFormat?.contentLength
+            val streamUrl = webRemixFormat?.url ?: tubeXData!!.streamUrl
+            val streamHeaders = tubeXData?.streamHeaders.orEmpty()
 
             database.query {
                 upsert(
                     FormatEntity(
                         id = mediaId,
-                        itag = format.itag,
-                        mimeType = format.mimeType.substringBefore(";"),
-                        codecs = format.mimeType.substringAfter("codecs=", "").removeSurrounding("\\""),
-                        bitrate = format.bitrate,
-                        sampleRate = format.audioSampleRate,
-                        contentLength = format.contentLength ?: 0L,
+                        itag = itag,
+                        mimeType = mimeType.substringBefore(";"),
+                        codecs = mimeType.substringAfter("codecs=", "").trim().trim('"'),
+                        bitrate = bitrate,
+                        sampleRate = sampleRate,
+                        contentLength = contentLength ?: 0L,
                         loudnessDb = playerResponse?.playerConfig?.audioConfig?.loudnessDb
+                            ?: tubeXData?.audioConfig?.loudnessDb
                     )
                 )
             }
             scope.launch(Dispatchers.IO) { recoverSong(mediaId, playerResponse) }
 
-            val expiryMs = playerResponse?.streamingData?.expiresInSeconds?.let { it * 1000L }
-                ?: FALLBACK_STREAM_TTL_MS
-            songUrlCache[mediaId] = format.url!! to (System.currentTimeMillis() + expiryMs)
-            dataSpec.withUri(format.url!!.toUri()).subrange(dataSpec.uriPositionOffset, CHUNK_LENGTH)
+            val expirySeconds = tubeXData?.streamExpiresInSeconds
+                ?: playerResponse?.streamingData?.expiresInSeconds
+                ?: (FALLBACK_STREAM_TTL_MS / 1000L).toInt()
+            val expiryMs = expirySeconds.coerceAtLeast(30) * 1000L
+            songUrlCache[mediaId] = Triple(streamUrl, System.currentTimeMillis() + expiryMs, streamHeaders)
+
+            dataSpec.buildUpon()
+                .setUri(streamUrl.toUri())
+                .setHttpRequestHeaders(streamHeaders)
+                .build()
+                .subrange(dataSpec.uriPositionOffset, CHUNK_LENGTH)
         }
     }
 

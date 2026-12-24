@@ -23,7 +23,7 @@ android {
     buildToolsVersion = "35.0.0"
     defaultConfig {
         applicationId = "com.zionhuang.music"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 35
         versionCode = 26
         versionName = "0.5.10"
@@ -75,15 +75,15 @@ android {
     }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     kotlin {
-        jvmToolchain(17)
+        jvmToolchain(21)
     }
     kotlinOptions {
         freeCompilerArgs = freeCompilerArgs + "-Xcontext-receivers"
-        jvmTarget = "17"
+        jvmTarget = "21"
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -150,6 +150,7 @@ dependencies {
     kapt(libs.hilt.compiler)
 
     implementation(projects.innertube)
+    implementation("com.github.ViviMusicGroup:tubex:v1.0.0")
     implementation(projects.kugou)
     implementation(projects.lrclib)
     implementation(projects.kizzy)

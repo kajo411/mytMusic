@@ -509,9 +509,6 @@ object YouTube {
         throw IllegalStateException("WEB_REMIX masih meminta halaman dimuat ulang")
     }
 
-    /** Extracts the exact requested YouTube video when WEB_REMIX cannot provide a direct URL. */
-    fun fallbackAudioFormats(videoId: String): List<PlayerResponse.StreamingData.Format> =
-        NewPipeAudioExtractor.extractAudioFormats(videoId)
 
     suspend fun next(endpoint: WatchEndpoint, continuation: String? = null): Result<NextResult> = runCatching {
         val response = innerTube.next(WEB_REMIX, endpoint.videoId, endpoint.playlistId, endpoint.playlistSetVideoId, endpoint.index, endpoint.params, continuation).body<NextResponse>()
