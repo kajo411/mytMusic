@@ -238,8 +238,13 @@ class MainActivity : ComponentActivity() {
             val originalPreferredDisplayModeId = remember { window.attributes.preferredDisplayModeId }
             DisposableEffect(highRefreshRate, originalPreferredDisplayModeId) {
                 val requestedModeId = if (highRefreshRate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    window.decorView.display?.supportedModes?.maxByOrNull { it.refreshRate }?.modeId
-                        ?: originalPreferredDisplayModeId
+                    window.decorView.display?.let { display ->
+                        val currentMode = display.mode
+                        display.supportedModes
+                            .filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
+                            .maxByOrNull { it.refreshRate }
+                            ?.modeId
+                    } ?: originalPreferredDisplayModeId
                 } else {
                     originalPreferredDisplayModeId
                 }
