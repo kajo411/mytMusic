@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mytmusic-foss-debug
+  group: mytmusic-foss-debug-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
