@@ -223,15 +223,16 @@ interface DatabaseDao {
     @Transaction
     @Query(
         """
-        SELECT *
+        SELECT song.*
         FROM song
-        WHERE id IN (SELECT songId
-                     FROM event
-                     WHERE timestamp > :fromTimeStamp
-                     GROUP BY songId
-                     ORDER BY SUM(playTime) DESC
-                     LIMIT :limit
-                     OFFSET :offset)
+                 JOIN (SELECT songId, SUM(playTime) AS totalPlayTime
+                       FROM event
+                       WHERE timestamp > :fromTimeStamp
+                       GROUP BY songId
+                       ORDER BY totalPlayTime DESC
+                       LIMIT :limit OFFSET :offset) AS played
+                      ON song.id = played.songId
+        ORDER BY played.totalPlayTime DESC
     """
     )
     fun mostPlayedSongs(fromTimeStamp: Long, limit: Int = 6, offset: Int = 0): Flow<List<Song>>
