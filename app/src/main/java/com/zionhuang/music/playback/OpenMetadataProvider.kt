@@ -47,17 +47,19 @@ internal object OpenMetadataProvider {
                     val recording = recordings.optJSONObject(index) ?: continue
                     val candidateTitle = recording.optString("title")
                     val credits = recording.optJSONArray("artist-credit") ?: continue
-                    val candidateArtist = buildString {
+                    val candidateArtists = buildList {
                         for (creditIndex in 0 until credits.length()) {
                             val credit = credits.optJSONObject(creditIndex) ?: continue
                             val creditedName = credit.optString("name").takeIf { it.isNotBlank() }
                                 ?: credit.optJSONObject("artist")?.optString("name").orEmpty()
-                            append(creditedName)
-                            append(credit.optString("joinphrase"))
+                            if (creditedName.isNotBlank()) add(normalize(creditedName))
                         }
                     }
+                    val sourceArtists = source.artists.map { normalize(it.name) }.filter { it.isNotBlank() }
                     if (normalize(candidateTitle) != normalize(source.title)) continue
-                    if (normalize(candidateArtist) != normalize(artist)) continue
+                    // Compare artist credits as separate names; join phrases such as
+                    // " feat. " are formatting, not part of an artist's identity.
+                    if (candidateArtists != sourceArtists) continue
 
                     val candidateLength = recording.optLong("length", -1L)
                     val sourceLength = source.duration.takeIf { it > 0 }?.times(1000L) ?: -1L
