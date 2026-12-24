@@ -1,6 +1,7 @@
 package com.zionhuang.music.playback
 
 import com.zionhuang.music.models.MediaMetadata
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -11,6 +12,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Enriches the currently playing track using the public MusicBrainz database.
@@ -21,8 +23,10 @@ internal object OpenMetadataProvider {
     private const val MUSICBRAINZ = "https://musicbrainz.org/ws/2/recording/"
     private const val COVER_ART = "https://coverartarchive.org/release/"
     private val requestMutex = Mutex()
+    private val artworkCache = ConcurrentHashMap<String, MediaMetadata>()
 
     suspend fun enrich(source: MediaMetadata): MediaMetadata? = withContext(Dispatchers.IO) {
+        artworkCache[source.id]?.let { return@withContext it }
         val artist = source.artists.joinToString(" ") { it.name }.trim()
         if (source.title.isBlank() || artist.isBlank()) return@withContext null
 
@@ -31,7 +35,7 @@ internal object OpenMetadataProvider {
                 delay(1100) // MusicBrainz public API rate limit: one request per second.
                 val query = "recording:\"" + escapeQuery(source.title) + "\" AND artist:\"" + escapeQuery(artist) + "\""
                 val endpoint = MUSICBRAINZ + "?query=" +
-                    URLEncoder.encode(query, Charsets.UTF_8.name()) + "&fmt=json&limit=5"
+                    URLEncoder.encode(query, Charsets.UTF_8.name()) + "&fmt=json&inc=releases&limit=25"
                 val root = getJson(endpoint) ?: return@withLock null
                 val recordings = root.optJSONArray("recordings") ?: return@withLock null
 
@@ -46,7 +50,10 @@ internal object OpenMetadataProvider {
                     val candidateArtist = buildString {
                         for (creditIndex in 0 until credits.length()) {
                             val credit = credits.optJSONObject(creditIndex) ?: continue
-                            append(credit.optJSONObject("artist")?.optString("name").orEmpty())
+                            val creditedName = credit.optString("name").takeIf { it.isNotBlank() }
+                                ?: credit.optJSONObject("artist")?.optString("name").orEmpty()
+                            append(creditedName)
+                            append(credit.optString("joinphrase"))
                         }
                     }
                     if (normalize(candidateTitle) != normalize(source.title)) continue
@@ -98,13 +105,17 @@ internal object OpenMetadataProvider {
                 if (releaseId.isBlank()) return@withLock null
 
                 val releaseTitle = selectedRelease.optString("title").takeIf { it.isNotBlank() }
-                source.copy(
+                val enriched = source.copy(
                     album = releaseTitle?.let { title ->
                         MediaMetadata.Album(id = releaseId, title = title)
                     } ?: source.album,
                     thumbnailUrl = coverUrl ?: source.thumbnailUrl
                 )
+                if (coverUrl != null) artworkCache[source.id] = enriched
+                enriched
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         }
@@ -124,7 +135,7 @@ internal object OpenMetadataProvider {
             }
             try {
                 connection.connect()
-                if (connection.responseCode in 200..299) return url
+                if (connection.responseCode in 200..299) return connection.url.toString()
             } finally {
                 connection.disconnect()
             }
