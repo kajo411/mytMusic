@@ -2,6 +2,7 @@ package com.zionhuang.music.playback
 
 import com.zionhuang.music.models.MediaMetadata
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,6 +28,7 @@ internal object OpenMetadataProvider {
 
         try {
             requestMutex.withLock {
+                delay(1100) // MusicBrainz public API rate limit: one request per second.
                 val query = "recording:\"" + escapeQuery(source.title) + "\" AND artist:\"" + escapeQuery(artist) + "\""
                 val endpoint = MUSICBRAINZ + "?query=" +
                     URLEncoder.encode(query, Charsets.UTF_8.name()) + "&fmt=json&limit=5"
@@ -84,7 +86,7 @@ internal object OpenMetadataProvider {
                             val artistObject = credit.optJSONObject("artist")
                             val name = artistObject?.optString("name").orEmpty()
                             if (name.isNotBlank()) add(MediaMetadata.Artist(
-                                id = artistObject?.optString("id")?.takeIf { it.isNotBlank() },
+                                id = source.artists.getOrNull(index)?.id,
                                 name = name
                             ))
                         }
@@ -93,8 +95,8 @@ internal object OpenMetadataProvider {
 
                 source.copy(
                     artists = matchedArtists,
-                    album = releaseTitle?.let {
-                        MediaMetadata.Album(id = releaseId, title = it)
+                    album = releaseTitle?.let { title ->
+                        source.album?.copy(title = title)
                     } ?: source.album,
                     thumbnailUrl = coverUrl
                 )
@@ -105,20 +107,25 @@ internal object OpenMetadataProvider {
     }
 
     private fun resolveCover(releaseId: String): String? {
-        val url = COVER_ART + releaseId + "/front-1200"
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "HEAD"
-            connectTimeout = 5000
-            readTimeout = 5000
-            setRequestProperty("User-Agent", USER_AGENT)
-            instanceFollowRedirects = true
+        // Prefer the 1200px endpoint; fall back to the archive's original image.
+        for (size in listOf("front-1200", "front")) {
+            val url = COVER_ART + releaseId + "/" + size
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 5000
+                readTimeout = 5000
+                setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("Range", "bytes=0-0")
+                instanceFollowRedirects = true
+            }
+            try {
+                connection.connect()
+                if (connection.responseCode in 200..299) return url
+            } finally {
+                connection.disconnect()
+            }
         }
-        return try {
-            connection.connect()
-            if (connection.responseCode in 200..299) connection.url.toString() else null
-        } finally {
-            connection.disconnect()
-        }
+        return null
     }
 
     private fun getJson(url: String): JSONObject? {
