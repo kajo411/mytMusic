@@ -42,6 +42,7 @@ import com.zionhuang.music.constants.SwipeSensitivityKey
 import com.zionhuang.music.constants.ShowLyricsKey
 import com.zionhuang.music.ui.component.Lyrics
 import com.zionhuang.music.utils.rememberPreference
+import com.zionhuang.music.ui.utils.rememberArtworkUrl
 
 @Composable
 fun Thumbnail(
@@ -52,6 +53,7 @@ fun Thumbnail(
     val currentView = LocalView.current
 
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
+    val artworkUrl = rememberArtworkUrl(mediaMetadata?.thumbnailUrl)
     val error by playerConnection.error.collectAsState()
     val isPlaying by playerConnection.isPlaying.collectAsState()
 
@@ -100,7 +102,7 @@ fun Thumbnail(
                     .padding(horizontal = PlayerHorizontalPadding)
             ) {
                 AsyncImage(
-                    model = mediaMetadata?.thumbnailUrl,
+                    model = artworkUrl,
                     contentDescription = null,
                     contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
                     modifier = Modifier
