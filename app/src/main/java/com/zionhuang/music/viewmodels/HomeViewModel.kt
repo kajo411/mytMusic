@@ -53,102 +53,33 @@ class HomeViewModel @Inject constructor(
 
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
 
-        quickPicks.value = database.quickPicks()
-            .first().shuffled().take(20)
+        // Keep the original HomeScreen layout, but remove personalized and local shelves.
+        quickPicks.value = emptyList()
+        forgottenFavorites.value = emptyList()
+        keepListening.value = emptyList()
+        similarRecommendations.value = emptyList()
+        accountPlaylists.value = emptyList()
+        allLocalItems.value = emptyList()
+        explorePage.value = null
 
-        forgottenFavorites.value = database.forgottenFavorites()
-            .first().shuffled().take(20)
+        val topSongs = YouTube.globalTopSongs()
+            .onFailure(::reportException)
+            .getOrDefault(emptyList())
+            .filterExplicit(hideExplicit)
+            .take(30)
 
-        val fromTimeStamp = System.currentTimeMillis() - 86400000 * 7 * 2
-        val keepListeningSongs = database.mostPlayedSongs(fromTimeStamp, limit = 15, offset = 5)
-            .first().shuffled().take(10)
-        val keepListeningAlbums = database.mostPlayedAlbums(fromTimeStamp, limit = 8, offset = 2)
-            .first().filter { it.album.thumbnailUrl != null }.shuffled().take(5)
-        val keepListeningArtists = database.mostPlayedArtists(fromTimeStamp)
-            .first().filter { it.artist.isYouTubeArtist && it.artist.thumbnailUrl != null }.shuffled().take(5)
-        keepListening.value = (keepListeningSongs + keepListeningAlbums + keepListeningArtists).shuffled()
-
-        allLocalItems.value = (quickPicks.value.orEmpty() + forgottenFavorites.value.orEmpty() + keepListening.value.orEmpty())
-            .filter { it is Song || it is Album }
-
-        if (YouTube.cookie != null) { // if logged in
-            YouTube.likedPlaylists().onSuccess {
-                accountPlaylists.value = it
-            }.onFailure {
-                reportException(it)
-            }
-        }
-
-        // Similar to artists
-        val artistRecommendations =
-            database.mostPlayedArtists(fromTimeStamp, limit = 10).first()
-                .filter { it.artist.isYouTubeArtist }
-                .shuffled().take(3)
-                .mapNotNull {
-                    val items = mutableListOf<YTItem>()
-                    YouTube.artist(it.id).onSuccess { page ->
-                        items += page.sections.getOrNull(page.sections.size - 2)?.items.orEmpty()
-                        items += page.sections.lastOrNull()?.items.orEmpty()
-                    }
-                    SimilarRecommendation(
-                        title = it,
-                        items = items
-                            .filterExplicit(hideExplicit)
-                            .shuffled()
-                            .ifEmpty { return@mapNotNull null }
-                    )
-                }
-        // Similar to songs
-        val songRecommendations =
-            database.mostPlayedSongs(fromTimeStamp, limit = 10).first()
-                .filter { it.album != null }
-                .shuffled().take(2)
-                .mapNotNull { song ->
-                    val endpoint = YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull()?.relatedEndpoint ?: return@mapNotNull null
-                    val page = YouTube.related(endpoint).getOrNull() ?: return@mapNotNull null
-                    SimilarRecommendation(
-                        title = song,
-                        items = (page.songs.shuffled().take(8) +
-                                page.albums.shuffled().take(4) +
-                                page.artists.shuffled().take(4) +
-                                page.playlists.shuffled().take(4))
-                            .filterExplicit(hideExplicit)
-                            .shuffled()
-                            .ifEmpty { return@mapNotNull null }
-                    )
-                }
-        similarRecommendations.value = (artistRecommendations + songRecommendations)
-            .map { recommendation ->
-                recommendation.copy(items = recommendation.items.filterIsInstance<SongItem>())
-            }
-            .filter { it.items.isNotEmpty() }
-            .shuffled()
-
-        YouTube.home().onSuccess { page ->
-            homePage.value = page.filterExplicit(hideExplicit).copy(
-                sections = page.filterExplicit(hideExplicit).sections.mapNotNull { section ->
-                    section.copy(items = section.items.filterIsInstance<SongItem>())
-                        .takeIf { it.items.isNotEmpty() }
-                }
+        homePage.value = HomePage(
+            sections = if (topSongs.isEmpty()) emptyList() else listOf(
+                HomePage.Section(
+                    title = "Top 30 Global Songs",
+                    label = "Worldwide",
+                    thumbnail = null,
+                    endpoint = null,
+                    items = topSongs
+                )
             )
-        }.onFailure {
-            reportException(it)
-        }
-
-        YouTube.explore().onSuccess { page ->
-            // The home feed is audio-only; do not surface video-style discovery tiles.
-            explorePage.value = page.copy(
-                newReleaseAlbums = emptyList(),
-                moodAndGenres = emptyList()
-            )
-        }.onFailure {
-            reportException(it)
-        }
-
-        allYtItems.value = similarRecommendations.value?.flatMap { it.items }.orEmpty() +
-                homePage.value?.sections?.flatMap { it.items }.orEmpty() +
-                explorePage.value?.newReleaseAlbums.orEmpty()
-
+        )
+        allYtItems.value = topSongs
         isLoading.value = false
     }
 
