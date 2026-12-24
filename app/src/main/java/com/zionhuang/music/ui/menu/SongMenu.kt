@@ -22,6 +22,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
@@ -84,6 +86,20 @@ fun SongMenu(
     val songState = database.song(originalSong.id).collectAsState(initial = originalSong)
     val song = songState.value ?: originalSong
     val download by LocalDownloadUtil.current.getDownload(originalSong.id).collectAsState(initial = null)
+    var showArchiveDownloadDialog by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(download?.state) {
+        if (download?.state == Download.STATE_FAILED) showArchiveDownloadDialog = true
+    }
+
+    if (showArchiveDownloadDialog) {
+        InternetArchiveDownloadDialog(
+            title = song.song.title,
+            artist = song.artists.joinToString { it.name },
+            durationSeconds = song.song.duration,
+            autoSearch = true,
+            onDismiss = { showArchiveDownloadDialog = false }
+        )
+    }
 
     val scope = rememberCoroutineScope()
     var refetchIconDegree by remember { mutableFloatStateOf(0f) }
@@ -259,6 +275,12 @@ fun SongMenu(
                 )
             }
         )
+        GridMenuItem(
+            icon = R.drawable.download,
+            title = R.string.download_from_archive
+        ) {
+            showArchiveDownloadDialog = true
+        }
         GridMenuItem(
             icon = R.drawable.artist,
             title = R.string.view_artist
