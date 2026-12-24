@@ -687,7 +687,7 @@ object YouTube {
 
     private fun extractPlayerScriptUrl(source: String): String? {
         val raw = PLAYER_JS_URL_REGEX.find(source)?.groupValues?.getOrNull(1) ?: return null
-        val path = raw.replace("\\\\/", "/").replace("\\\\u0026", "&")
+        val path = raw.replace("\\/", "/").replace("\\u0026", "&")
         return when {
             path.startsWith("/s/player/") -> "https://www.youtube.com$path"
             path.startsWith("https://www.youtube.com/s/player/") -> path
