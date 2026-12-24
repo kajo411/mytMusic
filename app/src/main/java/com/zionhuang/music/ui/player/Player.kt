@@ -75,7 +75,6 @@ import com.zionhuang.music.LocalPlayerConnection
 import com.zionhuang.music.R
 import com.zionhuang.music.constants.DarkModeKey
 import com.zionhuang.music.constants.PlayerHorizontalPadding
-import com.zionhuang.music.constants.PlayerTextAlignmentKey
 import com.zionhuang.music.constants.PureBlackKey
 import com.zionhuang.music.constants.QueuePeekHeight
 import com.zionhuang.music.constants.SliderStyle
@@ -91,7 +90,6 @@ import com.zionhuang.music.ui.component.rememberBottomSheetState
 import com.zionhuang.music.ui.component.LocalMenuState
 import com.zionhuang.music.ui.menu.PlayerMenu
 import com.zionhuang.music.ui.screens.settings.DarkMode
-import com.zionhuang.music.ui.screens.settings.PlayerTextAlignment
 import com.zionhuang.music.utils.makeTimeString
 import com.zionhuang.music.utils.rememberEnumPreference
 import com.zionhuang.music.utils.rememberPreference
@@ -123,7 +121,6 @@ fun BottomSheetPlayer(
         MaterialTheme.colorScheme.surfaceContainer
     }
 
-    val playerTextAlignment by rememberEnumPreference(PlayerTextAlignmentKey, PlayerTextAlignment.CENTER)
     val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.DEFAULT)
 
     val playbackState by playerConnection.playbackState.collectAsState()
@@ -195,7 +192,7 @@ fun BottomSheetPlayer(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
-                            .blur(42.dp)
+                            .blur(56.dp)
                     )
                 }
             }
@@ -268,10 +265,7 @@ fun BottomSheetPlayer(
             Spacer(Modifier.height(6.dp))
 
             Row(
-                horizontalArrangement = when (playerTextAlignment) {
-                    PlayerTextAlignment.SIDED -> Arrangement.Start
-                    PlayerTextAlignment.CENTER -> Arrangement.Center
-                },
+                horizontalArrangement = Arrangement.Start,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = PlayerHorizontalPadding)
@@ -297,6 +291,23 @@ fun BottomSheetPlayer(
                         )
                     }
                 }
+            }
+
+            mediaMetadata.album?.let { album ->
+                Text(
+                    text = album.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PlayerHorizontalPadding)
+                        .clickable {
+                            navController.navigate("album/${album.id}")
+                            state.collapseSoft()
+                        }
+                )
             }
 
             Spacer(Modifier.height(12.dp))
