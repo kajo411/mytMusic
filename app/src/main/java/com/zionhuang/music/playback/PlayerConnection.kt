@@ -22,6 +22,7 @@ import com.zionhuang.music.playback.queues.Queue
 import com.zionhuang.music.utils.TranslationHelper
 import com.zionhuang.music.utils.dataStore
 import com.zionhuang.music.utils.reportException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -212,6 +213,8 @@ class PlayerConnection(
     }
 
     fun dispose() {
+        metadataLookupJob?.cancel()
+        metadataLookupJob = null
         player.removeListener(this)
     }
 }
