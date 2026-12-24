@@ -7,29 +7,45 @@ import com.zionhuang.music.constants.AlbumArtworkQuality
 import com.zionhuang.music.constants.AlbumArtworkQualityKey
 import com.zionhuang.music.utils.rememberEnumPreference
 
+/**
+ * Requests a larger source image from YouTube's image CDN, following Vivi's
+ * googleusercontent/ggpht URL handling. This changes the source rendition;
+ * it does not upscale a small bitmap locally.
+ */
 fun String.resize(
     width: Int? = null,
     height: Int? = null,
 ): String {
     if (width == null && height == null) return this
-    val requestedSize = width ?: height ?: return this
 
-    // YouTube Music artwork commonly uses either googleusercontent's w/h
-    // parameters or ggpht's s parameter. Replace the existing size instead
-    // of appending another size suffix to an already-small thumbnail.
-    if (startsWith("https://lh3.googleusercontent.com/")) {
-        val dimensions = Regex("=w\\d+-h\\d+")
-        if (dimensions.containsMatchIn(this)) {
-            return dimensions.replace(this, "=w${width ?: requestedSize}-h${height ?: requestedSize}")
+    val googleusercontent = Regex(
+        """https://lh3\\.googleusercontent\\.com/.*=w(\\d+)-h(\\d+).*"""
+    ).matchEntire(this)
+
+    if (googleusercontent != null) {
+        val originalWidth = googleusercontent.groupValues[1].toIntOrNull() ?: return this
+        val originalHeight = googleusercontent.groupValues[2].toIntOrNull() ?: return this
+        var targetWidth = width
+        var targetHeight = height
+        if (targetWidth != null && targetHeight == null) {
+            targetHeight = (targetWidth.toFloat() / originalWidth * originalHeight).toInt()
         }
+        if (targetWidth == null && targetHeight != null) {
+            targetWidth = (targetHeight.toFloat() / originalHeight * originalWidth).toInt()
+        }
+        if (targetWidth == null || targetHeight == null) return this
+
+        return substringBefore("=w") + "=w$targetWidth-h$targetHeight-p-l90-rj"
     }
 
     if (startsWith("https://yt3.ggpht.com/")) {
-        val sizeParameter = Regex("=s\\d+")
-        if (sizeParameter.containsMatchIn(this)) {
-            return sizeParameter.replace(this, "=s$requestedSize")
+        val requestedSize = width ?: height ?: return this
+        val existingSize = Regex("""=s\\d+""")
+        return if (existingSize.containsMatchIn(this)) {
+            existingSize.replace(this, "=s$requestedSize")
+        } else {
+            "$this-s$requestedSize"
         }
-        return "$this=s$requestedSize"
     }
 
     return this
