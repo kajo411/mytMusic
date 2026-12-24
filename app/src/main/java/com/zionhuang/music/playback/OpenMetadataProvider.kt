@@ -11,7 +11,6 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -52,18 +51,17 @@ internal object OpenMetadataProvider {
                             val credit = credits.optJSONObject(creditIndex) ?: continue
                             val creditedName = credit.optString("name").takeIf { it.isNotBlank() }
                                 ?: credit.optJSONObject("artist")?.optString("name").orEmpty()
-                            if (creditedName.isNotBlank()) add(normalize(creditedName))
+                            if (creditedName.isNotBlank()) add(creditedName)
                         }
                     }
-                    val sourceArtists = source.artists.map { normalize(it.name) }.filter { it.isNotBlank() }
-                    if (normalize(candidateTitle) != normalize(source.title)) continue
-                    // Compare artist credits as separate names; join phrases such as
-                    // " feat. " are formatting, not part of an artist's identity.
-                    if (candidateArtists != sourceArtists) continue
-
+                    val sourceArtists = source.artists.map { it.name }.filter { it.isNotBlank() }
                     val candidateLength = recording.optLong("length", -1L)
                     val sourceLength = source.duration.takeIf { it > 0 }?.times(1000L) ?: -1L
-                    if (candidateLength > 0 && sourceLength > 0 && kotlin.math.abs(candidateLength - sourceLength) > 10000L) continue
+                    if (!RustMetadataCore.isExactMatch(
+                            source.title, sourceArtists, candidateTitle, candidateArtists,
+                            sourceLength, candidateLength
+                        )
+                    ) continue
 
                     val releases = recording.optJSONArray("releases") ?: continue
                     val releaseCandidates = (0 until releases.length())
@@ -164,7 +162,4 @@ internal object OpenMetadataProvider {
 
     private fun escapeQuery(value: String) = value.replace("\\", " ").replace("\"", " ").trim()
 
-    private fun normalize(value: String): String = value
-        .lowercase(Locale.ROOT)
-        .filter { it.isLetterOrDigit() }
 }
