@@ -139,6 +139,11 @@ fun BottomSheetPlayer(
         mutableStateOf<Long?>(null)
     }
 
+    var showDetailsDialog by remember { mutableStateOf(false) }
+    if (showDetailsDialog) {
+        DetailsDialog(onDismiss = { showDetailsDialog = false })
+    }
+
     LaunchedEffect(playbackState) {
         if (playbackState == STATE_READY) {
             while (isActive) {
@@ -211,6 +216,7 @@ fun BottomSheetPlayer(
                             mediaMetadata = mediaMetadata,
                             navController = navController,
                             bottomSheetState = state,
+                            onShowDetailsDialog = { showDetailsDialog = true },
                             onDismiss = menuState::dismiss
                         )
                     }
