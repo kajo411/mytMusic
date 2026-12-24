@@ -8,11 +8,11 @@
 
 ![Build status](https://img.shields.io/github/actions/workflow/status/kajo411/mytMusic/innertune-bootstrap.yml?branch=feature%2Fjadoodsp-add-only&label=latest%20build)
 
-- **Latest CI run:** [Build #79](https://github.com/kajo411/mytMusic/actions/runs/51508387769) — **IN PROGRESS**.
+- **Latest CI run:** [Build #80](https://github.com/kajo411/mytMusic/actions/runs/51508392888) — **IN PROGRESS**.
 - **Branch:** `feature/jadoodsp-add-only`
-- **Commit:** `4ffe584`
+- **Commit:** `1c97d95`
 - **APK:** menunggu hasil build.
-- **Updated:** 2026-12-24T04:22:06.574Z
+- **Updated:** 2026-12-24T04:22:09.333Z
 
 <sub>Status ini diperbarui otomatis saat build dimulai dan saat hasil akhirnya tersedia. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
 <!-- BUILD_STATUS_END -->
