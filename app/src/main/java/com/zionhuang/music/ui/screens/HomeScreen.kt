@@ -107,6 +107,7 @@ import com.zionhuang.music.ui.menu.YouTubeArtistMenu
 import com.zionhuang.music.ui.menu.YouTubePlaylistMenu
 import com.zionhuang.music.ui.menu.YouTubeSongMenu
 import com.zionhuang.music.ui.utils.SnapLayoutInfoProvider
+import com.zionhuang.music.ui.utils.resize
 import com.zionhuang.music.utils.rememberPreference
 import com.zionhuang.music.viewmodels.HomeViewModel
 import kotlinx.coroutines.Dispatchers
@@ -374,7 +375,7 @@ fun HomeScreen(
                             )
                     ) {
                         AsyncImage(
-                            model = featuredSong.thumbnail,
+                            model = featuredSong.thumbnail.resize(1200, 1200),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
@@ -661,7 +662,7 @@ fun HomeScreen(
                             {
                                 val shape = if (it.title is Artist) CircleShape else RoundedCornerShape(ThumbnailCornerRadius)
                                 AsyncImage(
-                                    model = thumbnailUrl,
+                                    model = thumbnailUrl.resize(1200, 1200),
                                     contentDescription = null,
                                     modifier = Modifier
                                         .size(ListThumbnailSize)
