@@ -95,7 +95,28 @@ jobs:
           name: mytMusic-playback-fix-debug
           path: app/build/outputs/apk/foss/debug/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
+
+      - name: Emulator smoke test (install and launch)
+        id: emulator
+        if: steps.build.outcome == 'success'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: Pixel 2
+          script: |
+            set -euo pipefail
+            APK_PATH="$(find app/build/outputs/apk/foss/debug -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+            test -n "$APK_PATH"
+            adb install -r "$APK_PATH"
+            adb shell monkey -p com.zionhuang.music.debug 1
+            sleep 5
+            APP_PID="$(adb shell pidof com.zionhuang.music.debug | tr -d '\r')"
+            test -n "$APP_PID"
+            echo "TESTED BY EMULATOR: PASS"
+
 
       - name: Publish final build status
         if: always()
@@ -103,6 +124,7 @@ jobs:
         env:
           BUILD_OUTCOME: ${{ steps.build.outcome }}
           APK_OUTCOME: ${{ steps.upload.outcome }}
+          EMULATOR_OUTCOME: ${{ steps.emulator.outcome || 'not_run' }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -111,9 +133,10 @@ jobs:
             const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
             const build = process.env.BUILD_OUTCOME || 'not_run';
             const upload = process.env.APK_OUTCOME || 'not_run';
-            const success = build === 'success' && upload === 'success';
+            const emulator = process.env.EMULATOR_OUTCOME || 'not_run';
+            const success = build === 'success' && upload === 'success' && emulator === 'success';
             const conclusion = success ? 'SUCCESS' : (build === 'cancelled' ? 'CANCELLED' : 'FAILED');
-            const apk = success ? 'APK berhasil dibuat dan diunggah sebagai artifact (retensi 7 hari).' : 'APK belum tersedia sebagai artifact.';
+            const apk = build === 'success' && upload === 'success' ? 'APK berhasil dibuat dan diunggah sebagai artifact (retensi 1 hari).' : 'APK belum tersedia sebagai artifact.';
             const block = [
               '<!-- BUILD_STATUS_START -->',
               '## Build progress',
@@ -124,6 +147,8 @@ jobs:
               '- **Branch:** `' + context.ref.replace('refs/heads/', '') + '`',
               '- **Commit:** `' + context.sha.slice(0, 7) + '`',
               '- **Build step:** `' + build + '` · **APK upload:** `' + upload + '`',
+              '- **Emulator:** `' + emulator + '`' + (emulator === 'success' ? ' — TESTED BY EMULATOR: PASS' : ' — belum lolos'),
+              '- **Pengecekan real usage:** menunggu uji di perangkat.',
               '- **APK:** ' + apk,
               '- **Updated:** ' + new Date().toISOString(),
               '',
