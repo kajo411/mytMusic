@@ -8,6 +8,7 @@ plugins {
     id("com.android.application")
     kotlin("android")
     kotlin("kapt")
+    id("androidx.room") version "2.8.5"
     alias(libs.plugins.hilt)
     alias(libs.plugins.compose.compiler)
 }
@@ -103,6 +104,9 @@ android {
 }
 
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
 dependencies {
     implementation(libs.guava)
     implementation(libs.coroutines.guava)
