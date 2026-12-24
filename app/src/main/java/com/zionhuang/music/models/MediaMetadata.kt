@@ -3,7 +3,6 @@ package com.zionhuang.music.models
 import androidx.compose.runtime.Immutable
 import com.zionhuang.innertube.models.SongItem
 import com.zionhuang.music.db.entities.*
-import com.zionhuang.music.ui.utils.resize
 import java.io.Serializable
 
 @Immutable
@@ -46,7 +45,7 @@ fun Song.toMediaMetadata() = MediaMetadata(
         )
     },
     duration = song.duration,
-    thumbnailUrl = song.thumbnailUrl?.resize(1200, 1200),
+    thumbnailUrl = song.thumbnailUrl,
     album = album?.let {
         MediaMetadata.Album(
             id = it.id,
@@ -70,7 +69,7 @@ fun SongItem.toMediaMetadata() = MediaMetadata(
         )
     },
     duration = duration ?: -1,
-    thumbnailUrl = thumbnail.resize(1200, 1200),
+    thumbnailUrl = thumbnail,
     album = album?.let {
         MediaMetadata.Album(
             id = it.id,
