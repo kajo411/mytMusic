@@ -23,6 +23,8 @@ import com.zionhuang.music.utils.TranslationHelper
 import com.zionhuang.music.utils.dataStore
 import com.zionhuang.music.utils.reportException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,7 +39,7 @@ class PlayerConnection(
     context: Context,
     binder: MusicBinder,
     val database: MusicDatabase,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) : Player.Listener {
     val service = binder.service
     val player = service.player
@@ -48,6 +50,7 @@ class PlayerConnection(
         playWhenReady && playbackState != STATE_ENDED
     }.stateIn(scope, SharingStarted.Lazily, player.playWhenReady && player.playbackState != STATE_ENDED)
     val mediaMetadata = MutableStateFlow(player.currentMetadata)
+    private var metadataLookupJob: Job? = null
     val currentSong = mediaMetadata.flatMapLatest {
         database.song(it?.id)
     }
@@ -93,7 +96,7 @@ class PlayerConnection(
 
         playbackState.value = player.playbackState
         playWhenReady.value = player.playWhenReady
-        mediaMetadata.value = player.currentMetadata
+        updateMediaMetadata(player.currentMetadata)
         queueTitle.value = service.queueTitle
         queueWindows.value = player.getQueueWindows()
         currentWindowIndex.value = player.getCurrentQueueIndex()
@@ -146,7 +149,7 @@ class PlayerConnection(
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        mediaMetadata.value = mediaItem?.metadata
+        updateMediaMetadata(mediaItem?.metadata)
         currentMediaItemIndex.value = player.currentMediaItemIndex
         currentWindowIndex.value = player.getCurrentQueueIndex()
         updateCanSkipPreviousAndNext()
@@ -177,6 +180,21 @@ class PlayerConnection(
             reportException(playbackError)
         }
         error.value = playbackError
+    }
+
+
+    private fun updateMediaMetadata(source: com.zionhuang.music.models.MediaMetadata?) {
+        metadataLookupJob?.cancel()
+        mediaMetadata.value = source
+        if (source == null) return
+
+        metadataLookupJob = scope.launch {
+            val enriched = OpenMetadataProvider.enrich(source) ?: return@launch
+            // Ignore late responses when the user has already changed tracks.
+            if (player.currentMetadata?.id == source.id && mediaMetadata.value?.id == source.id) {
+                mediaMetadata.value = enriched
+            }
+        }
     }
 
     private fun updateCanSkipPreviousAndNext() {
