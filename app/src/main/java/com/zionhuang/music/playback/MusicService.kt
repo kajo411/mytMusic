@@ -51,6 +51,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.zionhuang.innertube.YouTube
+import com.zionhuang.innertube.models.response.PlayerResponse
 import com.zionhuang.innertube.models.SongItem
 import com.zionhuang.innertube.models.WatchEndpoint
 import com.zionhuang.innertube.models.response.PlayerResponse
@@ -639,62 +640,64 @@ class MusicService : MediaLibraryService(),
             // Check whether format exists so that users from older version can view format details
             // There may be inconsistent between the downloaded file and the displayed info if user change audio quality frequently
             val playedFormat = runBlocking(Dispatchers.IO) { database.format(mediaId).first() }
+            // WEB_REMIX remains primary. If it returns the global reload error or no direct
+            // URL, resolve the same videoId through NewPipeExtractor (never a different track).
             val playerResponse = runBlocking(Dispatchers.IO) {
-                YouTube.player(mediaId)
-            }.getOrElse { throwable ->
-                when (throwable) {
-                    is ConnectException, is UnknownHostException -> {
-                        throw PlaybackException(getString(R.string.error_no_internet), throwable, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
-                    }
-
-                    is SocketTimeoutException -> {
-                        throw PlaybackException(getString(R.string.error_timeout), throwable, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
-                    }
-
-                    else -> throw PlaybackException(getString(R.string.error_unknown), throwable, PlaybackException.ERROR_CODE_REMOTE_ERROR)
+                YouTube.player(mediaId).getOrNull()
+            }
+            val webRemixFormats = playerResponse?.streamingData?.adaptiveFormats
+                ?.filter { it.isAudio && !it.url.isNullOrBlank() }
+                .orEmpty()
+            val extractedFormats = if (webRemixFormats.isEmpty()) {
+                runCatching {
+                    YouTube.fallbackAudioFormats(mediaId)
+                }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+            val availableFormats = webRemixFormats + extractedFormats
+            val format = if (playedFormat != null) {
+                availableFormats.firstOrNull { it.itag == playedFormat.itag }
+                    ?: availableFormats.maxByOrNull { it.bitrate }
+            } else {
+                availableFormats.maxByOrNull {
+                    it.bitrate * when (audioQuality) {
+                        AudioQuality.AUTO -> if (connectivityManager.isActiveNetworkMetered) -1 else 1
+                        AudioQuality.HIGH -> 1
+                        AudioQuality.LOW -> -1
+                    } + (if (it.mimeType.startsWith("audio/webm")) 10240 else 0)
                 }
-            }
-            if (playerResponse.playabilityStatus.status != "OK") {
-                throw PlaybackException(playerResponse.playabilityStatus.reason, null, PlaybackException.ERROR_CODE_REMOTE_ERROR)
-            }
-
-            val format =
-                if (playedFormat != null) {
-                    playerResponse.streamingData?.adaptiveFormats?.find {
-                        // Use itag to identify previously played format
-                        it.itag == playedFormat.itag && it.url != null
-                    }
-                } else {
-                    playerResponse.streamingData?.adaptiveFormats
-                        ?.filter { it.isAudio && it.url != null }
-                        ?.maxByOrNull {
-                            it.bitrate * when (audioQuality) {
-                                AudioQuality.AUTO -> if (connectivityManager.isActiveNetworkMetered) -1 else 1
-                                AudioQuality.HIGH -> 1
-                                AudioQuality.LOW -> -1
-                            } + (if (it.mimeType.startsWith("audio/webm")) 10240 else 0) // prefer opus stream
-                        }
-                } ?: throw PlaybackException(getString(R.string.error_no_stream), null, ERROR_CODE_NO_STREAM)
+            } ?: throw PlaybackException(
+                getString(R.string.error_no_stream),
+                null,
+                ERROR_CODE_NO_STREAM
+            )
 
             database.query {
                 upsert(
                     FormatEntity(
                         id = mediaId,
                         itag = format.itag,
-                        mimeType = format.mimeType.split(";")[0],
-                        codecs = format.mimeType.split("codecs=")[1].removeSurrounding("\""),
+                        mimeType = format.mimeType.substringBefore(";"),
+                        codecs = format.mimeType.substringAfter("codecs=", "").removeSurrounding("\\""),
                         bitrate = format.bitrate,
                         sampleRate = format.audioSampleRate,
                         contentLength = format.contentLength ?: 0L,
-                        loudnessDb = playerResponse.playerConfig?.audioConfig?.loudnessDb
+                        loudnessDb = playerResponse?.playerConfig?.audioConfig?.loudnessDb
                     )
                 )
             }
             scope.launch(Dispatchers.IO) { recoverSong(mediaId, playerResponse) }
 
-            songUrlCache[mediaId] = format.url!! to (System.currentTimeMillis() + playerResponse.streamingData!!.expiresInSeconds * 1000L)
+            val expiryMs = playerResponse?.streamingData?.expiresInSeconds?.let { it * 1000L }
+                ?: FALLBACK_STREAM_TTL_MS
+            songUrlCache[mediaId] = format.url!! to (System.currentTimeMillis() + expiryMs)
             dataSpec.withUri(format.url!!.toUri()).subrange(dataSpec.uriPositionOffset, CHUNK_LENGTH)
         }
+    }
+
+    private companion object {
+        const val FALLBACK_STREAM_TTL_MS = 15 * 60 * 1000L
     }
 
     private fun createMediaSourceFactory() =
