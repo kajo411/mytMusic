@@ -31,8 +31,9 @@ jobs:
               owner, repo, run_id: run.id, per_page: 100
             });
             const jobs = jobsResponse.data.jobs;
-            const steps = jobs.flatMap(job => job.steps || []);
-            const completedSteps = steps.filter(step => step.status === "completed").length;
+            const steps = jobs.flatMap(job => job.steps || [])
+              .filter(step => !/^(Post |Complete job)/.test(step.name));
+            const completedSteps = steps.filter(step => step.conclusion === "success").length;
             const totalSteps = steps.length;
             const progress = totalSteps ? Math.round(completedSteps / totalSteps * 100) : 0;
 
