@@ -99,6 +99,8 @@ fun MiniPlayer(
                 .fillMaxWidth()
                 .height(3.dp)
                 .align(Alignment.BottomCenter),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -128,7 +130,8 @@ fun MiniPlayer(
             ) {
                 Icon(
                     painter = painterResource(if (playbackState == Player.STATE_ENDED) R.drawable.replay else if (isPlaying) R.drawable.pause else R.drawable.play),
-                    contentDescription = null
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -138,7 +141,8 @@ fun MiniPlayer(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.skip_next),
-                    contentDescription = null
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
