@@ -15,6 +15,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -197,6 +198,7 @@ fun InternetArchiveDownloadDialog(
     title: String,
     artist: String,
     durationSeconds: Int,
+    autoSearch: Boolean = false,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -206,6 +208,25 @@ fun InternetArchiveDownloadDialog(
     var candidate by remember { mutableStateOf<ArchiveAudioFile?>(null) }
     var message by remember { mutableStateOf("Searches only openly licensed or public-domain audio.") }
     var progress by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(autoSearch) {
+        if (autoSearch && candidate == null) {
+            searching = true
+            message = "YouTube download failed. Checking Internet Archive for an openly licensed match…"
+            try {
+                candidate = InternetArchiveSource.findExact(title, artist, durationSeconds)
+                message = if (candidate == null) {
+                    "No sufficiently close, openly licensed recording was found. No substitute will be downloaded."
+                } else {
+                    "A metadata match was found. Metadata cannot prove it is the identical recording; review before saving."
+                }
+            } catch (error: Exception) {
+                message = error.message ?: "Internet Archive search failed."
+            } finally {
+                searching = false
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = { if (!searching && !downloading) onDismiss() },
@@ -244,7 +265,7 @@ fun InternetArchiveDownloadDialog(
                                 message = if (candidate == null) {
                                     "No sufficiently close, openly licensed recording was found. No substitute will be downloaded."
                                 } else {
-                                    "A metadata match was found. Review the license before saving."
+                                    "A metadata match was found. Metadata cannot prove it is the identical recording; review before saving."
                                 }
                             } catch (error: Exception) {
                                 message = error.message ?: "Internet Archive search failed."
