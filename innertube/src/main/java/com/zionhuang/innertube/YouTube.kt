@@ -502,7 +502,7 @@ object YouTube {
                     // Refresh it before retrying instead of repeating the identical request.
                     visitorData().getOrNull()?.let { refreshedVisitorData ->
                         visitorData = refreshedVisitorData
-                        onVisitorDataRefreshed?.invoke(refreshedVisitorData)
+                        runCatching { onVisitorDataRefreshed?.invoke(refreshedVisitorData) }
                     }
                     delay(300)
                     continue
