@@ -15,6 +15,15 @@ val ShowPlayerArtworkKey = booleanPreferencesKey("showPlayerArtwork")
 val PlayerBackdropBlurKey = booleanPreferencesKey("playerBackdropBlur")
 val HighRefreshRateKey = booleanPreferencesKey("highRefreshRate")
 
+// Player album artwork preferences (Vivi-inspired)
+val CropAlbumArtKey = booleanPreferencesKey("cropAlbumArt")
+val RotatingThumbnailKey = booleanPreferencesKey("rotatingThumbnail")
+val ShowPlayerThumbnailShadowKey = booleanPreferencesKey("showPlayerThumbnailShadow")
+val PlayerThumbnailShadowElevationKey = floatPreferencesKey("playerThumbnailShadowElevation")
+val ThumbnailCornerRadiusKey = floatPreferencesKey("thumbnailCornerRadius")
+val SwipeThumbnailKey = booleanPreferencesKey("swipeThumbnail")
+val SwipeSensitivityKey = floatPreferencesKey("swipeSensitivity")
+
 enum class SliderStyle {
     DEFAULT, SQUIGGLY
 }
