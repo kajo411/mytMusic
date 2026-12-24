@@ -144,12 +144,12 @@ fun LibrarySongsScreen(
                         .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 12.dp)
                 ) {
                     Text(
-                        text = "Perpustakaan",
+                        text = "Library",
                         style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Musik yang kamu simpan",
+                        text = "Your saved music",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.secondary
                     )
