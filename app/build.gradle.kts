@@ -9,7 +9,6 @@ plugins {
     kotlin("android")
     kotlin("kapt")
     alias(libs.plugins.hilt)
-    alias(libs.plugins.kotlin.ksp)
     alias(libs.plugins.compose.compiler)
 }
 
@@ -103,9 +102,6 @@ android {
     }
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
-}
 
 dependencies {
     implementation(libs.guava)
@@ -143,7 +139,7 @@ dependencies {
     implementation(libs.media3.okhttp)
 
     implementation(libs.room.runtime)
-    ksp(libs.room.compiler)
+    kapt(libs.room.compiler)
     implementation(libs.room.ktx)
 
     implementation(libs.apache.lang3)
