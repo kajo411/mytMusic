@@ -8,13 +8,16 @@
 
 ![Build status](https://img.shields.io/github/actions/workflow/status/kajo411/mytMusic/innertune-bootstrap.yml?branch=feature%2Fvivi-artwork-playback&label=latest%20build)
 
-- **Latest CI run:** [Build #156](https://github.com/kajo411/mytMusic/actions/runs/51604448008) — **IN PROGRESS**.
+- **Latest CI run:** [Build #156](https://github.com/kajo411/mytMusic/actions/runs/51604448008) — **FAILED**.
 - **Branch:** `feature/vivi-artwork-playback`
 - **Commit:** `250b5ee`
-- **APK:** menunggu hasil build.
-- **Updated:** 2026-12-24T14:26:40.367Z
+- **Build step:** `failure` · **APK upload:** `skipped`
+- **Emulator:** tidak dijalankan sesuai keputusan proyek.
+- **Pengecekan real usage:** menunggu uji di perangkat.
+- **APK:** APK belum tersedia sebagai artifact.
+- **Updated:** 2026-12-24T14:28:13.459Z
 
-<sub>Status ini diperbarui otomatis saat build dimulai dan saat hasil akhirnya tersedia. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
+<sub>Hasil CI bukan bukti aplikasi sudah diuji di perangkat. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
 <!-- BUILD_STATUS_END -->
 
 
