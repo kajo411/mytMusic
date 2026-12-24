@@ -85,7 +85,7 @@ class InnerTube {
             append("X-YouTube-Client-Name", client.clientName)
             append("X-YouTube-Client-Version", client.clientVersion)
             visitorData.takeIf { it.isNotBlank() }?.let { value ->
-                append("X-Goog-Visitor-Id", value.replace("%3D", "=").replace("%3d", "="))
+                append("X-Goog-Visitor-Id", value)
             }
             append("x-origin", "https://music.youtube.com")
             if (client.referer != null) {
