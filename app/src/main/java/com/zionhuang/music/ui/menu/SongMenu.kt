@@ -86,10 +86,10 @@ fun SongMenu(
     val songState = database.song(originalSong.id).collectAsState(initial = originalSong)
     val song = songState.value ?: originalSong
     val download by LocalDownloadUtil.current.getDownload(originalSong.id).collectAsState(initial = null)
+    var showArchiveDownloadDialog by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(download?.state) {
         if (download?.state == Download.STATE_FAILED) showArchiveDownloadDialog = true
     }
-    var showArchiveDownloadDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showArchiveDownloadDialog) {
         InternetArchiveDownloadDialog(
