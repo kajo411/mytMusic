@@ -1,5 +1,7 @@
 @file:Suppress("UnstableApiUsage")
 
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 val isFullBuild: Boolean by rootProject.extra
 
 plugins {
@@ -80,10 +82,10 @@ android {
     }
     kotlin {
         jvmToolchain(21)
-    }
-    kotlinOptions {
-        freeCompilerArgs = freeCompilerArgs + "-Xcontext-receivers"
-        jvmTarget = "21"
+        compilerOptions {
+            freeCompilerArgs.add("-Xcontext-receivers")
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
