@@ -7,7 +7,6 @@ on:
       - migration/innertune-base
       - feature/jadoodsp-add-only
     paths-ignore:
-      - .github/workflows/innertune-bootstrap.yml
       - README.md
   workflow_dispatch:
 
