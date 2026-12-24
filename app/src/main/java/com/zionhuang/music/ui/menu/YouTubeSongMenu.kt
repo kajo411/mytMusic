@@ -74,6 +74,16 @@ fun YouTubeSongMenu(
     val playerConnection = LocalPlayerConnection.current ?: return
     val librarySong by database.song(song.id).collectAsState(initial = null)
     val download by LocalDownloadUtil.current.getDownload(song.id).collectAsState(initial = null)
+    var showArchiveDownloadDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (showArchiveDownloadDialog) {
+        InternetArchiveDownloadDialog(
+            title = song.title,
+            artist = song.artists.joinToString { it.name },
+            durationSeconds = song.duration ?: 0,
+            onDismiss = { showArchiveDownloadDialog = false }
+        )
+    }
     val artists = remember {
         song.artists.mapNotNull {
             it.id?.let { artistId ->
@@ -263,6 +273,12 @@ fun YouTubeSongMenu(
                 )
             }
         )
+        GridMenuItem(
+            icon = R.drawable.download,
+            title = R.string.download_from_archive
+        ) {
+            showArchiveDownloadDialog = true
+        }
         if (artists.isNotEmpty()) {
             GridMenuItem(
                 icon = R.drawable.artist,
