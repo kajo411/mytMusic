@@ -801,7 +801,7 @@ fun ItemThumbnail(
             }
         } else {
             AsyncImage(
-                model = thumbnailUrl,
+                model = thumbnailUrl?.resize(1200, 1200),
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxWidth()
