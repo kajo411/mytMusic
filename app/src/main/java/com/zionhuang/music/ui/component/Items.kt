@@ -80,6 +80,7 @@ import com.zionhuang.music.playback.queues.LocalAlbumRadio
 import com.zionhuang.music.utils.joinByBullet
 import com.zionhuang.music.utils.makeTimeString
 import com.zionhuang.music.ui.utils.resize
+import com.zionhuang.music.ui.utils.rememberArtworkUrl
 import com.zionhuang.music.utils.reportException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -801,7 +802,7 @@ fun ItemThumbnail(
             }
         } else {
             AsyncImage(
-                model = thumbnailUrl,
+                model = rememberArtworkUrl(thumbnailUrl),
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxWidth()
