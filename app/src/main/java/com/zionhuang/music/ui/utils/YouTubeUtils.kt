@@ -19,7 +19,7 @@ fun String.resize(
     if (width == null && height == null) return this
 
     val googleusercontent = Regex(
-        """https://lh3\\.googleusercontent\\.com/.*=w(\\d+)-h(\\d+).*"""
+        """https://lh3\.googleusercontent\.com/.*=w(\d+)-h(\d+).*"""
     ).matchEntire(this)
 
     if (googleusercontent != null) {
@@ -40,7 +40,7 @@ fun String.resize(
 
     if (startsWith("https://yt3.ggpht.com/")) {
         val requestedSize = width ?: height ?: return this
-        val existingSize = Regex("""=s\\d+""")
+        val existingSize = Regex("""=s\d+""")
         return if (existingSize.containsMatchIn(this)) {
             existingSize.replace(this, "=s$requestedSize")
         } else {
