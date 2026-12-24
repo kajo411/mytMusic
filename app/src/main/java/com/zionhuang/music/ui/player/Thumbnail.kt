@@ -26,6 +26,7 @@ import com.zionhuang.music.constants.PlayerHorizontalPadding
 import com.zionhuang.music.constants.ShowLyricsKey
 import com.zionhuang.music.constants.ThumbnailCornerRadius
 import com.zionhuang.music.ui.component.Lyrics
+import com.zionhuang.music.ui.utils.resize
 import com.zionhuang.music.utils.rememberPreference
 
 @Composable
@@ -64,7 +65,7 @@ fun Thumbnail(
                     .padding(horizontal = PlayerHorizontalPadding)
             ) {
                 AsyncImage(
-                    model = mediaMetadata?.thumbnailUrl,
+                    model = mediaMetadata?.thumbnailUrl?.resize(1200, 1200),
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxWidth()
