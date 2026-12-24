@@ -94,7 +94,9 @@ fun MiniPlayer(
                 )
         )
         LinearProgressIndicator(
-            progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
+            progress = {
+                if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(3.dp)
@@ -104,7 +106,7 @@ fun MiniPlayer(
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(end = 6.dp),
         ) {
@@ -131,7 +133,7 @@ fun MiniPlayer(
                 Icon(
                     painter = painterResource(if (playbackState == Player.STATE_ENDED) R.drawable.replay else if (isPlaying) R.drawable.pause else R.drawable.play),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = Color.White
                 )
             }
 
