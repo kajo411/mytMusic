@@ -74,6 +74,8 @@ import androidx.navigation.NavController
 import com.zionhuang.music.LocalPlayerConnection
 import com.zionhuang.music.R
 import com.zionhuang.music.constants.DarkModeKey
+import com.zionhuang.music.constants.PlayerBackdropBlurKey
+import com.zionhuang.music.constants.ShowPlayerArtworkKey
 import com.zionhuang.music.constants.PlayerHorizontalPadding
 import com.zionhuang.music.constants.PureBlackKey
 import com.zionhuang.music.constants.QueuePeekHeight
@@ -122,6 +124,8 @@ fun BottomSheetPlayer(
     }
 
     val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.DEFAULT)
+    val showPlayerArtwork by rememberPreference(ShowPlayerArtworkKey, defaultValue = true)
+    val playerBackdropBlur by rememberPreference(PlayerBackdropBlurKey, defaultValue = true)
 
     val playbackState by playerConnection.playbackState.collectAsState()
     val isPlaying by playerConnection.isPlaying.collectAsState()
@@ -192,7 +196,7 @@ fun BottomSheetPlayer(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
-                            .blur(56.dp)
+                            .blur(if (playerBackdropBlur) 56.dp else 0.dp)
                     )
                 }
             }
@@ -488,10 +492,14 @@ fun BottomSheetPlayer(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Thumbnail(
-                            sliderPositionProvider = { sliderPosition },
-                            modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection)
-                        )
+                        if (showPlayerArtwork) {
+                            Thumbnail(
+                                sliderPositionProvider = { sliderPosition },
+                                modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection)
+                            )
+                        } else {
+                            Spacer(Modifier.fillMaxSize())
+                        }
                     }
 
                     Column(
@@ -500,13 +508,13 @@ fun BottomSheetPlayer(
                             .weight(1f)
                             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
                     ) {
-                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.fillMaxSize())
 
                         mediaMetadata?.let {
                             controlsContent(it)
                         }
 
-                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.fillMaxSize())
                     }
                 }
             }
@@ -522,10 +530,14 @@ fun BottomSheetPlayer(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Thumbnail(
-                            sliderPositionProvider = { sliderPosition },
-                            modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection)
-                        )
+                        if (showPlayerArtwork) {
+                            Thumbnail(
+                                sliderPositionProvider = { sliderPosition },
+                                modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection)
+                            )
+                        } else {
+                            Spacer(Modifier.fillMaxSize())
+                        }
                     }
 
                     mediaMetadata?.let {

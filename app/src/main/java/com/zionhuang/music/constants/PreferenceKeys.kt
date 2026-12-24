@@ -11,6 +11,10 @@ val PureBlackKey = booleanPreferencesKey("pureBlack")
 val PlayerTextAlignmentKey = stringPreferencesKey("playerTextAlignment")
 val SliderStyleKey = stringPreferencesKey("sliderStyle")
 
+val ShowPlayerArtworkKey = booleanPreferencesKey("showPlayerArtwork")
+val PlayerBackdropBlurKey = booleanPreferencesKey("playerBackdropBlur")
+val HighRefreshRateKey = booleanPreferencesKey("highRefreshRate")
+
 enum class SliderStyle {
     DEFAULT, SQUIGGLY
 }
@@ -27,6 +31,8 @@ val ContentLanguageKey = stringPreferencesKey("contentLanguage")
 val ContentCountryKey = stringPreferencesKey("contentCountry")
 val EnableKugouKey = booleanPreferencesKey("enableKugou")
 val EnableLrcLibKey = booleanPreferencesKey("enableLrcLib")
+val LyricsProviderOrderKey = stringPreferencesKey("lyricsProviderOrder")
+val LyricsPrioritizeSyncAccuracyKey = booleanPreferencesKey("lyricsPrioritizeSyncAccuracy")
 val HideExplicitKey = booleanPreferencesKey("hideExplicit")
 val ProxyEnabledKey = booleanPreferencesKey("proxyEnabled")
 val ProxyUrlKey = stringPreferencesKey("proxyUrl")

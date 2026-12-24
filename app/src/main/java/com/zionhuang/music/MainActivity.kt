@@ -103,6 +103,7 @@ import com.zionhuang.music.constants.DarkModeKey
 import com.zionhuang.music.constants.DefaultOpenTabKey
 import com.zionhuang.music.constants.DisableScreenshotKey
 import com.zionhuang.music.constants.DynamicThemeKey
+import com.zionhuang.music.constants.HighRefreshRateKey
 import com.zionhuang.music.constants.MiniPlayerHeight
 import com.zionhuang.music.constants.NavigationBarAnimationSpec
 import com.zionhuang.music.constants.NavigationBarHeight
@@ -233,6 +234,29 @@ class MainActivity : ComponentActivity() {
             }
 
             val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
+            val highRefreshRate by rememberPreference(HighRefreshRateKey, defaultValue = true)
+            val originalPreferredDisplayModeId = remember { window.attributes.preferredDisplayModeId }
+            DisposableEffect(highRefreshRate, originalPreferredDisplayModeId) {
+                val requestedModeId = if (highRefreshRate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    window.decorView.display?.let { display ->
+                        val currentMode = display.mode
+                        display.supportedModes
+                            .filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
+                            .maxByOrNull { it.refreshRate }
+                            ?.modeId
+                    } ?: originalPreferredDisplayModeId
+                } else {
+                    originalPreferredDisplayModeId
+                }
+                window.attributes = window.attributes.apply {
+                    preferredDisplayModeId = requestedModeId
+                }
+                onDispose {
+                    window.attributes = window.attributes.apply {
+                        preferredDisplayModeId = originalPreferredDisplayModeId
+                    }
+                }
+            }
             val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
             val pureBlack by rememberPreference(PureBlackKey, defaultValue = false)
             val isSystemInDarkTheme = isSystemInDarkTheme()

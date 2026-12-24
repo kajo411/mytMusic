@@ -8,14 +8,18 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +35,8 @@ import com.zionhuang.music.constants.ContentLanguageKey
 import com.zionhuang.music.constants.CountryCodeToName
 import com.zionhuang.music.constants.EnableKugouKey
 import com.zionhuang.music.constants.EnableLrcLibKey
+import com.zionhuang.music.constants.LyricsPrioritizeSyncAccuracyKey
+import com.zionhuang.music.constants.LyricsProviderOrderKey
 import com.zionhuang.music.constants.HideExplicitKey
 import com.zionhuang.music.constants.InnerTubeCookieKey
 import com.zionhuang.music.constants.LanguageCodeToName
@@ -67,6 +73,14 @@ fun ContentSettings(
     val (hideExplicit, onHideExplicitChange) = rememberPreference(key = HideExplicitKey, defaultValue = false)
     val (enableKugou, onEnableKugouChange) = rememberPreference(key = EnableKugouKey, defaultValue = true)
     val (enableLrcLib, onEnableLrcLibChange) = rememberPreference(key = EnableLrcLibKey, defaultValue = true)
+    val (lyricsProviderOrder, onLyricsProviderOrderChange) = rememberPreference(key = LyricsProviderOrderKey, defaultValue = "")
+    val (prioritizeSyncedLyrics, onPrioritizeSyncedLyricsChange) = rememberPreference(key = LyricsPrioritizeSyncAccuracyKey, defaultValue = true)
+    var showLyricsProviderPriority by remember { mutableStateOf(false) }
+    val defaultLyricsProviders = listOf("YouTube Subtitle", "LrcLib", "Kugou", "YouTube Music")
+    val orderedLyricsProviders = remember(lyricsProviderOrder) {
+        val saved = lyricsProviderOrder.split(",").filter { it in defaultLyricsProviders }
+        (saved + defaultLyricsProviders.filterNot { it in saved }).toList()
+    }
 
     val (proxyEnabled, onProxyEnabledChange) = rememberPreference(key = ProxyEnabledKey, defaultValue = false)
     val (proxyType, onProxyTypeChange) = rememberEnumPreference(key = ProxyTypeKey, defaultValue = Proxy.Type.HTTP)
@@ -135,6 +149,21 @@ fun ContentSettings(
             onCheckedChange = onEnableKugouChange
         )
 
+        PreferenceEntry(
+            title = { Text(stringResource(R.string.lyrics_provider_priority)) },
+            description = stringResource(R.string.lyrics_provider_priority_desc),
+            icon = { Icon(painterResource(R.drawable.lyrics), null) },
+            onClick = { showLyricsProviderPriority = true }
+        )
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.lyrics_prioritize_sync_accuracy)) },
+            description = stringResource(R.string.lyrics_prioritize_sync_accuracy_desc),
+            icon = { Icon(painterResource(R.drawable.lyrics), null) },
+            checked = prioritizeSyncedLyrics,
+            onCheckedChange = onPrioritizeSyncedLyricsChange
+        )
+
         PreferenceGroupTitle(
             title = "PROXY"
         )
@@ -162,6 +191,48 @@ fun ContentSettings(
                 )
             }
         }
+    }
+
+    if (showLyricsProviderPriority) {
+        AlertDialog(
+            onDismissRequest = { showLyricsProviderPriority = false },
+            title = { Text(stringResource(R.string.lyrics_provider_priority)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.lyrics_provider_priority_desc))
+                    orderedLyricsProviders.forEachIndexed { index, provider ->
+                        androidx.compose.foundation.layout.Row(
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Text(provider, modifier = Modifier.weight(1f))
+                            TextButton(
+                                enabled = index > 0,
+                                onClick = {
+                                    val reordered = orderedLyricsProviders.toMutableList()
+                                    val item = reordered.removeAt(index)
+                                    reordered.add(index - 1, item)
+                                    onLyricsProviderOrderChange(reordered.joinToString(","))
+                                }
+                            ) { Text("↑") }
+                            TextButton(
+                                enabled = index < orderedLyricsProviders.lastIndex,
+                                onClick = {
+                                    val reordered = orderedLyricsProviders.toMutableList()
+                                    val item = reordered.removeAt(index)
+                                    reordered.add(index + 1, item)
+                                    onLyricsProviderOrderChange(reordered.joinToString(","))
+                                }
+                            ) { Text("↓") }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLyricsProviderPriority = false }) {
+                    Text(stringResource(R.string.save))
+                }
+            }
+        )
     }
 
     TopAppBar(

@@ -241,6 +241,10 @@
     <string name="center">Center</string>
     <string name="right">Right</string>
     <string name="player_slider_style">Player slider style</string>
+    <string name="show_player_artwork">Show player artwork</string>
+    <string name="player_backdrop_blur">Blur player background</string>
+    <string name="high_refresh_rate">High refresh rate</string>
+    <string name="high_refresh_rate_desc">Request the highest refresh rate supported by your display. System settings and battery limits may still apply.</string>
     <string name="default_">Default</string>
     <string name="squiggly">Squiggly</string>
     <string name="misc">Misc</string>
@@ -309,6 +313,10 @@
     <string name="disable_screenshot_desc">When this option is on, screenshots and the app\'s view in Recents are disabled.</string>
     <string name="enable_lrclib">Enable LrcLib lyrics provider</string>
     <string name="enable_kugou">Enable KuGou lyrics provider</string>
+    <string name="lyrics_provider_priority">Lyrics provider priority</string>
+    <string name="lyrics_provider_priority_desc">Move providers up or down to change the order used when searching for lyrics.</string>
+    <string name="lyrics_prioritize_sync_accuracy">Prioritize synced lyrics</string>
+    <string name="lyrics_prioritize_sync_accuracy_desc">Prefer timestamped lyrics for synchronized playback when available.</string>
     <string name="hide_explicit">Hide explicit content</string>
 
     <string name="backup_restore">Backup and restore</string>
