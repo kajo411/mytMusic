@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - migration/innertune-base
+      - feature/jadoodsp-add-only
     paths-ignore:
       - .github/workflows/innertune-bootstrap.yml
   workflow_dispatch:
