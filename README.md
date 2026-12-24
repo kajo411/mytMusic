@@ -2,16 +2,16 @@
 
 Native Android music player based on [InnerTune](https://github.com/z-huang/InnerTune). Initial source import and debug builds are managed by GitHub Actions.
 
+<!-- BUILD-STATUS:START -->
 ## Build progress
 
-<sub>Last checked: 24 December 2026</sub>
+- **Status terbaru:** [FAILED — Build #33](https://github.com/kajo411/mytMusic/actions/runs/51478055859) (`main`).
+- **Progres pipeline:** 0% terverifikasi dari langkah job; proses build gagal sebelum APK dihasilkan.
+- **APK:** belum tersedia pada run ini.
+- **Terakhir diperbarui:** 24 Desember 2026.
 
-- **Latest CI run:** [Build #31](https://github.com/kajo411/mytMusic/actions/runs/51477673808) — failed.
-- **Pipeline progress: 67%** — 4 of 6 setup/job stages completed.
-- **APK output: 0%** — APK compilation failed, so no installable artifact was produced.
-- **Current blocker:** Gradle could not load `com.google.devtools.ksp.gradle.KspTaskJvm` while configuring the Hilt/KSP tasks. KSP/Hilt plugin compatibility still needs to be fixed.
-
-The percentage describes completed CI stages, not overall app development or feature completeness. Progress will be updated when a newer build runs.
+Persentase menunjukkan langkah CI yang selesai, bukan persentase fitur aplikasi.
+<!-- BUILD-STATUS:END -->
 
 ## Development
 
