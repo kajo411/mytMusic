@@ -49,6 +49,8 @@ import com.zionhuang.music.constants.GridCellSize
 import com.zionhuang.music.constants.GridCellSizeKey
 import com.zionhuang.music.constants.PlayerTextAlignmentKey
 import com.zionhuang.music.constants.PureBlackKey
+import com.zionhuang.music.constants.AlbumArtworkQuality
+import com.zionhuang.music.constants.AlbumArtworkQualityKey
 import com.zionhuang.music.constants.CropAlbumArtKey
 import com.zionhuang.music.constants.RotatingThumbnailKey
 import com.zionhuang.music.constants.ShowPlayerThumbnailShadowKey
@@ -82,6 +84,7 @@ fun AppearanceSettings(
     val (sliderStyle, onSliderStyleChange) = rememberEnumPreference(SliderStyleKey, defaultValue = SliderStyle.DEFAULT)
     val (defaultOpenTab, onDefaultOpenTabChange) = rememberEnumPreference(DefaultOpenTabKey, defaultValue = NavigationTab.HOME)
     val (gridCellSize, onGridCellSizeChange) = rememberEnumPreference(GridCellSizeKey, defaultValue = GridCellSize.SMALL)
+    val (albumArtworkQuality, onAlbumArtworkQualityChange) = rememberEnumPreference(AlbumArtworkQualityKey, defaultValue = AlbumArtworkQuality.HIGH)
     val (cropAlbumArt, onCropAlbumArtChange) = rememberPreference(CropAlbumArtKey, defaultValue = false)
     val (rotatingThumbnail, onRotatingThumbnailChange) = rememberPreference(RotatingThumbnailKey, defaultValue = false)
     val (showArtworkShadow, onShowArtworkShadowChange) = rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = false)
