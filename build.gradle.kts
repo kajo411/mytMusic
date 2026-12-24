@@ -1,4 +1,7 @@
 plugins {
+    // Load Hilt at the root so its Gradle plugin dependencies share one
+    // classloader instead of colliding with dependencies from app plugins.
+    alias(libs.plugins.hilt) apply false
     alias(libs.plugins.compose.compiler) apply false
 }
 
