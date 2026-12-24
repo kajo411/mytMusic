@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -36,6 +38,8 @@ import com.zionhuang.music.constants.RotatingThumbnailKey
 import com.zionhuang.music.constants.ShowPlayerThumbnailShadowKey
 import com.zionhuang.music.constants.PlayerThumbnailShadowElevationKey
 import com.zionhuang.music.constants.ThumbnailCornerRadiusKey
+import com.zionhuang.music.constants.SwipeThumbnailKey
+import com.zionhuang.music.constants.SwipeSensitivityKey
 import com.zionhuang.music.constants.ShowLyricsKey
 import com.zionhuang.music.constants.ThumbnailCornerRadius
 import com.zionhuang.music.ui.component.Lyrics
@@ -58,6 +62,10 @@ fun Thumbnail(
     val showArtworkShadow by rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = false)
     val artworkShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
     val artworkCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
+    val swipeThumbnail by rememberPreference(SwipeThumbnailKey, defaultValue = true)
+    val swipeSensitivity by rememberPreference(SwipeSensitivityKey, defaultValue = 0.73f)
+    val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
+    val canSkipNext by playerConnection.canSkipNext.collectAsState()
     val artworkShape = RoundedCornerShape((artworkCornerRadius * 2f).dp)
     val rotationTransition = rememberInfiniteTransition(label = "albumArtworkRotation")
     val artworkRotation by rotationTransition.animateFloat(
@@ -102,6 +110,28 @@ fun Thumbnail(
                         .shadow(if (showArtworkShadow) artworkShadowElevation.dp else 0.dp, artworkShape)
                         .clip(artworkShape)
                         .graphicsLayer { rotationZ = artworkRotation }
+                        .pointerInput(swipeThumbnail, swipeSensitivity, canSkipPrevious, canSkipNext) {
+                            if (swipeThumbnail) {
+                                var horizontalDrag = 0f
+                                detectHorizontalDragGestures(
+                                    onHorizontalDrag = { change, dragAmount ->
+                                        horizontalDrag += dragAmount
+                                        change.consume()
+                                    },
+                                    onDragEnd = {
+                                        val threshold = size.width * (0.35f - 0.2f * swipeSensitivity)
+                                        when {
+                                            horizontalDrag <= -threshold && canSkipNext ->
+                                                playerConnection.player.seekToNextMediaItem()
+                                            horizontalDrag >= threshold && canSkipPrevious ->
+                                                playerConnection.player.seekToPreviousMediaItem()
+                                        }
+                                        horizontalDrag = 0f
+                                    },
+                                    onDragCancel = { horizontalDrag = 0f }
+                                )
+                            }
+                        }
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onDoubleTap = { offset ->
