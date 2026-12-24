@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -41,7 +40,6 @@ import com.zionhuang.music.constants.ThumbnailCornerRadiusKey
 import com.zionhuang.music.constants.SwipeThumbnailKey
 import com.zionhuang.music.constants.SwipeSensitivityKey
 import com.zionhuang.music.constants.ShowLyricsKey
-import com.zionhuang.music.constants.ThumbnailCornerRadius
 import com.zionhuang.music.ui.component.Lyrics
 import com.zionhuang.music.utils.rememberPreference
 
