@@ -496,7 +496,12 @@ object YouTube {
                 val reason = response.playabilityStatus.reason
                     ?: "WEB_REMIX tidak mengizinkan pemutaran audio"
                 if (attempt == 0 && reason.contains("page needs to be reloaded", ignoreCase = true)) {
-                    delay(700)
+                    // The first request may have used an expired/default visitor token.
+                    // Refresh it before retrying instead of repeating the identical request.
+                    visitorData().getOrNull()?.let { refreshedVisitorData ->
+                        visitorData = refreshedVisitorData
+                    }
+                    delay(300)
                     continue
                 }
                 throw IllegalStateException(reason)
