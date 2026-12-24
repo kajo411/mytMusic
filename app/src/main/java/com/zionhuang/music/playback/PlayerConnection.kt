@@ -26,6 +26,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -191,6 +193,14 @@ class PlayerConnection(
 
         metadataLookupJob = scope.launch {
             val enriched = OpenMetadataProvider.enrich(source) ?: return@launch
+            // Keep the verified cover reusable across library screens and future sessions.
+            val artworkUrl = enriched.thumbnailUrl
+                ?.takeIf { it.isNotBlank() && it != source.thumbnailUrl }
+            if (artworkUrl != null) {
+                withContext(Dispatchers.IO) {
+                    database.updateArtwork(source.id, artworkUrl)
+                }
+            }
             // Ignore late responses when the user has already changed tracks.
             if (player.currentMetadata?.id == source.id && mediaMetadata.value?.id == source.id) {
                 mediaMetadata.value = enriched
