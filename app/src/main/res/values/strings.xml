@@ -341,4 +341,10 @@
     <string name="translation_models">Translation Models</string>
     <string name="clear_translation_models">Clear translation models</string>
     <string name="download_from_archive">Download from Internet Archive</string>
+    <string name="album_artwork">Album artwork</string>
+    <string name="crop_album_art">Crop album artwork</string>
+    <string name="rotate_album_art">Rotate album artwork while playing</string>
+    <string name="show_album_art_shadow">Show artwork shadow</string>
+    <string name="album_art_shadow_elevation">Shadow elevation: %1$d dp</string>
+    <string name="album_art_corner_radius">Artwork corner radius: %1$d dp</string>
 </resources>
