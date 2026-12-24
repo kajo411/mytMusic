@@ -55,7 +55,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.net.Proxy
@@ -102,6 +104,10 @@ object YouTube {
     private val webRemixConfigMutex = Mutex()
     private var lastWebRemixConfigAttemptMs = 0L
     private var lastWebRemixConfigRefreshMs = 0L
+    private val signatureTimestampMutex = Mutex()
+    private var cachedSignatureTimestamp: Int? = null
+    private var cachedSignatureTimestampAtMs = 0L
+    private var lastSignatureTimestampAttemptMs = 0L
 
     var locale: YouTubeLocale
         get() = innerTube.locale
@@ -496,12 +502,18 @@ object YouTube {
     }
 
     suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
-        // Refresh the web client identity before requesting this exact recording.
+        // Refresh the web client identity and signature before requesting this exact recording.
         refreshWebRemixConfig()
+        var playerSignatureTimestamp = fetchSignatureTimestamp(videoId)
         // Keep WEB_REMIX as the only playback source. Retry its transient reload response
         // once, rather than switching to a different client or an unrelated recording.
         for (attempt in 0..1) {
-            val response = innerTube.player(WEB_REMIX, videoId, playlistId).body<PlayerResponse>()
+            val response = innerTube.player(
+                WEB_REMIX,
+                videoId,
+                playlistId,
+                signatureTimestamp = playerSignatureTimestamp
+            ).body<PlayerResponse>()
             if (response.playabilityStatus.status != "OK") {
                 val reason = response.playabilityStatus.reason
                     ?: "WEB_REMIX tidak mengizinkan pemutaran audio"
@@ -514,6 +526,8 @@ object YouTube {
                             runCatching { onVisitorDataRefreshed?.invoke(refreshedVisitorData) }
                         }
                     }
+                    playerSignatureTimestamp = fetchSignatureTimestamp(videoId, force = true)
+                        ?: playerSignatureTimestamp
                     delay(300)
                     continue
                 }
@@ -629,6 +643,59 @@ object YouTube {
             .jsonPrimitive.content
     }
 
+    private suspend fun fetchSignatureTimestamp(videoId: String, force: Boolean = false): Int? =
+        signatureTimestampMutex.withLock {
+            val now = System.currentTimeMillis()
+            if (!force && cachedSignatureTimestamp != null &&
+                now - cachedSignatureTimestampAtMs < SIGNATURE_TIMESTAMP_CACHE_MS
+            ) {
+                return@withLock cachedSignatureTimestamp
+            }
+            if (!force && now - lastSignatureTimestampAttemptMs < SIGNATURE_TIMESTAMP_RETRY_MS) {
+                return@withLock cachedSignatureTimestamp
+            }
+            lastSignatureTimestampAttemptMs = now
+
+            val fetched = try {
+                withTimeout(SIGNATURE_TIMESTAMP_FETCH_TIMEOUT_MS) {
+                    val watchPage = innerTube.getWatchPage(videoId).bodyAsText()
+                    extractSignatureTimestamp(watchPage) ?: run {
+                        val playerUrl = extractPlayerScriptUrl(watchPage) ?: return@withTimeout null
+                        val playerScript = innerTube.getPlayerScript(playerUrl).bodyAsText()
+                        extractSignatureTimestamp(playerScript)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+
+            if (fetched != null) {
+                cachedSignatureTimestamp = fetched
+                cachedSignatureTimestampAtMs = now
+            }
+            fetched ?: cachedSignatureTimestamp
+        }
+
+    private fun extractSignatureTimestamp(source: String): Int? =
+        SIGNATURE_TIMESTAMP_REGEX.find(source)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toIntOrNull()
+            ?.takeIf { it in 10_000..99_999 }
+
+    private fun extractPlayerScriptUrl(source: String): String? {
+        val raw = PLAYER_JS_URL_REGEX.find(source)?.groupValues?.getOrNull(1) ?: return null
+        val path = raw.replace("\\\\/", "/").replace("\\\\u0026", "&")
+        return when {
+            path.startsWith("/s/player/") -> "https://www.youtube.com$path"
+            path.startsWith("https://www.youtube.com/s/player/") -> path
+            path.startsWith("//www.youtube.com/s/player/") -> "https:$path"
+            else -> null
+        }
+    }
+
     /**
      * YouTube Music changes its WEB_REMIX client identity over time. Read the current
      * version and API key from the public Music page instead of relying on stale constants.
@@ -694,6 +761,14 @@ object YouTube {
     const val MAX_GET_QUEUE_SIZE = 1000
 
     private const val WEB_REMIX_CONFIG_RETRY_INTERVAL_MS = 10 * 60 * 1000L
+    private const val SIGNATURE_TIMESTAMP_CACHE_MS = 60 * 60 * 1000L
+    private const val SIGNATURE_TIMESTAMP_RETRY_MS = 2 * 60 * 1000L
+    private const val SIGNATURE_TIMESTAMP_FETCH_TIMEOUT_MS = 10_000L
+
+    private val SIGNATURE_TIMESTAMP_REGEX =
+        Regex("""(?:"?(?:STS|sts|signatureTimestamp)"?)\s*[:=]\s*["']?(\d{5})(?![\d.])""")
+    private val PLAYER_JS_URL_REGEX =
+        Regex(""""(?:PLAYER_JS_URL|jsUrl)"\s*:\s*"([^"]+)"""")
 
     private const val VISITOR_DATA_PREFIX = "Cgt"
 

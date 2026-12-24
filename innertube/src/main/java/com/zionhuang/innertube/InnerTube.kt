@@ -128,6 +128,7 @@ class InnerTube {
         client: YouTubeClient,
         videoId: String,
         playlistId: String?,
+        signatureTimestamp: Int? = null,
     ) = httpClient.post("player") {
         ytClient(client, setLogin = true)
         setBody(
@@ -142,7 +143,17 @@ class InnerTube {
                     } else it
                 },
                 videoId = videoId,
-                playlistId = playlistId
+                playlistId = playlistId,
+                playbackContext = signatureTimestamp
+                    ?.takeIf { client.useSignatureTimestamp }
+                    ?.let { timestamp ->
+                        PlayerBody.PlaybackContext(
+                            contentPlaybackContext = PlayerBody.PlaybackContext.ContentPlaybackContext(
+                                html5Preference = "HTML5_PREF_WANTS",
+                                signatureTimestamp = timestamp
+                            )
+                        )
+                    }
             )
         )
     }
@@ -239,6 +250,24 @@ class InnerTube {
                 params = "\n${11.toChar()}$videoId".encodeBase64()
             )
         )
+    }
+
+    suspend fun getWatchPage(videoId: String) = httpClient.get("https://www.youtube.com/watch") {
+        parameter("v", videoId)
+        parameter("bpctr", "9999999999")
+        parameter("has_verified", "1")
+        headers {
+            append("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+            append("Accept-Language", locale.hl)
+        }
+        userAgent(YouTubeClient.WEB_REMIX.userAgent)
+    }
+
+    suspend fun getPlayerScript(url: String) = httpClient.get(url) {
+        headers {
+            append("Accept", "*/*")
+        }
+        userAgent(YouTubeClient.WEB_REMIX.userAgent)
     }
 
     suspend fun getMusicHomePage() = httpClient.get("https://music.youtube.com/") {
