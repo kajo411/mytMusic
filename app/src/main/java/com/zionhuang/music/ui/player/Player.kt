@@ -95,6 +95,7 @@ import com.zionhuang.music.ui.screens.settings.DarkMode
 import com.zionhuang.music.utils.makeTimeString
 import com.zionhuang.music.utils.rememberEnumPreference
 import com.zionhuang.music.utils.rememberPreference
+import com.zionhuang.music.ui.utils.rememberArtworkUrl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import me.saket.squiggles.SquigglySlider
@@ -131,6 +132,7 @@ fun BottomSheetPlayer(
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val repeatMode by playerConnection.repeatMode.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
+    val artworkUrl = rememberArtworkUrl(mediaMetadata?.thumbnailUrl)
     val currentSong by playerConnection.currentSong.collectAsState(initial = null)
 
     val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
@@ -185,7 +187,7 @@ fun BottomSheetPlayer(
         // the controls, soften it, and keep text readable with a dark gradient.
         Box(modifier = Modifier.fillMaxSize()) {
             Crossfade(
-                targetState = mediaMetadata?.thumbnailUrl,
+                targetState = artworkUrl,
                 animationSpec = tween(durationMillis = 420),
                 label = "playerArtworkBackdrop"
             ) { artwork ->
