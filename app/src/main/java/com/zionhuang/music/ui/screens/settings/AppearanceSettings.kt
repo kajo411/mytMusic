@@ -49,6 +49,11 @@ import com.zionhuang.music.constants.GridCellSize
 import com.zionhuang.music.constants.GridCellSizeKey
 import com.zionhuang.music.constants.PlayerTextAlignmentKey
 import com.zionhuang.music.constants.PureBlackKey
+import com.zionhuang.music.constants.CropAlbumArtKey
+import com.zionhuang.music.constants.RotatingThumbnailKey
+import com.zionhuang.music.constants.ShowPlayerThumbnailShadowKey
+import com.zionhuang.music.constants.PlayerThumbnailShadowElevationKey
+import com.zionhuang.music.constants.ThumbnailCornerRadiusKey
 import com.zionhuang.music.constants.SliderStyle
 import com.zionhuang.music.constants.SliderStyleKey
 import com.zionhuang.music.ui.component.DefaultDialog
@@ -75,6 +80,11 @@ fun AppearanceSettings(
     val (sliderStyle, onSliderStyleChange) = rememberEnumPreference(SliderStyleKey, defaultValue = SliderStyle.DEFAULT)
     val (defaultOpenTab, onDefaultOpenTabChange) = rememberEnumPreference(DefaultOpenTabKey, defaultValue = NavigationTab.HOME)
     val (gridCellSize, onGridCellSizeChange) = rememberEnumPreference(GridCellSizeKey, defaultValue = GridCellSize.SMALL)
+    val (cropAlbumArt, onCropAlbumArtChange) = rememberPreference(CropAlbumArtKey, defaultValue = false)
+    val (rotatingThumbnail, onRotatingThumbnailChange) = rememberPreference(RotatingThumbnailKey, defaultValue = false)
+    val (showArtworkShadow, onShowArtworkShadowChange) = rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = false)
+    val (artworkShadowElevation, onArtworkShadowElevationChange) = rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
+    val (artworkCornerRadius, onArtworkCornerRadiusChange) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
 
     val isSystemInDarkTheme = isSystemInDarkTheme()
     val useDarkTheme = remember(darkMode, isSystemInDarkTheme) {
@@ -252,6 +262,51 @@ fun AppearanceSettings(
                 showSliderOptionDialog = true
             }
         )
+
+        PreferenceGroupTitle(
+            title = stringResource(R.string.album_artwork)
+        )
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.crop_album_art)) },
+            icon = { Icon(painterResource(R.drawable.album), null) },
+            checked = cropAlbumArt,
+            onCheckedChange = onCropAlbumArtChange
+        )
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.rotate_album_art)) },
+            icon = { Icon(painterResource(R.drawable.album), null) },
+            checked = rotatingThumbnail,
+            onCheckedChange = onRotatingThumbnailChange
+        )
+
+        SwitchPreference(
+            title = { Text(stringResource(R.string.show_album_art_shadow)) },
+            icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+            checked = showArtworkShadow,
+            onCheckedChange = onShowArtworkShadowChange
+        )
+
+        AnimatedVisibility(showArtworkShadow) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.album_art_shadow_elevation, artworkShadowElevation.toInt()))
+                Slider(
+                    value = artworkShadowElevation,
+                    valueRange = 0f..24f,
+                    onValueChange = onArtworkShadowElevationChange
+                )
+            }
+        }
+
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Text(stringResource(R.string.album_art_corner_radius, artworkCornerRadius.toInt()))
+            Slider(
+                value = artworkCornerRadius,
+                valueRange = 0f..24f,
+                onValueChange = onArtworkCornerRadiusChange
+            )
+        }
 
         PreferenceGroupTitle(
             title = stringResource(R.string.misc)
