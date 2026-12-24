@@ -184,7 +184,7 @@ fun Queue(
         modifier = modifier,
         collapsedContent = {
             Row(
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxSize()
@@ -193,68 +193,54 @@ fun Queue(
                             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                     )
             ) {
-                IconButton(onClick = { state.expandSoft() }) {
-                    Icon(
-                        painter = painterResource(R.drawable.queue_music),
-                        contentDescription = null
-                    )
-                }
-
-                IconButton(onClick = { showLyrics = !showLyrics }) {
-                    Icon(
-                        painter = painterResource(R.drawable.lyrics),
-                        contentDescription = null,
-                        modifier = Modifier.alpha(if (showLyrics) 1f else 0.5f)
-                    )
-                }
-
-                AnimatedContent(
-                    label = "sleepTimer",
-                    targetState = sleepTimerEnabled
-                ) { sleepTimerEnabled ->
-                    if (sleepTimerEnabled) {
-                        Text(
-                            text = makeTimeString(sleepTimerTimeLeft),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable(onClick = playerConnection.service.sleepTimer::clear)
-                                .padding(8.dp)
-                        )
-                    } else {
-                        IconButton(onClick = { showSleepTimerDialog = true }) {
-                            Icon(
-                                painter = painterResource(R.drawable.bedtime),
-                                contentDescription = null
-                            )
-                        }
-                    }
-                }
-
-                IconButton(onClick = playerConnection::toggleLibrary) {
-                    Icon(
-                        painter = painterResource(if (currentSong?.song?.inLibrary != null) R.drawable.library_add_check else R.drawable.library_add),
-                        contentDescription = null
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        menuState.show {
-                            PlayerMenu(
-                                mediaMetadata = mediaMetadata,
-                                navController = navController,
-                                bottomSheetState = playerBottomSheetState,
-                                onShowDetailsDialog = { showDetailsDialog = true },
-                                onDismiss = menuState::dismiss
-                            )
-                        }
-                    }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.more_horiz),
-                        contentDescription = null
-                    )
+                    IconButton(onClick = { state.expandSoft() }) {
+                        Icon(painter = painterResource(R.drawable.queue_music), contentDescription = "Queue")
+                    }
+                    Text("Queue", style = MaterialTheme.typography.labelLarge)
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    AnimatedContent(
+                        label = "sleepTimer",
+                        targetState = sleepTimerEnabled
+                    ) { enabled ->
+                        if (enabled) {
+                            Text(
+                                text = makeTimeString(sleepTimerTimeLeft),
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable(onClick = playerConnection.service.sleepTimer::clear)
+                                    .padding(8.dp)
+                            )
+                        } else {
+                            IconButton(onClick = { showSleepTimerDialog = true }) {
+                                Icon(painter = painterResource(R.drawable.bedtime), contentDescription = "Sleep timer")
+                            }
+                        }
+                    }
+                    Text("Sleep timer", style = MaterialTheme.typography.labelLarge)
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    IconButton(onClick = { showLyrics = !showLyrics }) {
+                        Icon(
+                            painter = painterResource(R.drawable.lyrics),
+                            contentDescription = "Lyrics",
+                            modifier = Modifier.alpha(if (showLyrics) 1f else 0.5f)
+                        )
+                    }
+                    Text("Lyrics", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
