@@ -20,6 +20,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
@@ -74,6 +76,9 @@ fun YouTubeSongMenu(
     val playerConnection = LocalPlayerConnection.current ?: return
     val librarySong by database.song(song.id).collectAsState(initial = null)
     val download by LocalDownloadUtil.current.getDownload(song.id).collectAsState(initial = null)
+    LaunchedEffect(download?.state) {
+        if (download?.state == Download.STATE_FAILED) showArchiveDownloadDialog = true
+    }
     var showArchiveDownloadDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showArchiveDownloadDialog) {
@@ -81,6 +86,7 @@ fun YouTubeSongMenu(
             title = song.title,
             artist = song.artists.joinToString { it.name },
             durationSeconds = song.duration ?: 0,
+            autoSearch = true,
             onDismiss = { showArchiveDownloadDialog = false }
         )
     }
