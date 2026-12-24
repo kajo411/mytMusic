@@ -50,9 +50,10 @@ data class YouTubeClient(
             userAgent = USER_AGENT_WEB
         )
 
-        val WEB_REMIX = YouTubeClient(
+        @Volatile
+        var WEB_REMIX = YouTubeClient(
             clientName = "WEB_REMIX",
-            clientVersion = "1.20260114.03.00",
+            clientVersion = "1.20260707.12.00",
             api_key = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30",
             userAgent = USER_AGENT_WEB,
             referer = REFERER_YOUTUBE_MUSIC

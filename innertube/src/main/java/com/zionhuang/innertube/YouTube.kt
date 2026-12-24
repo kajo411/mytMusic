@@ -17,6 +17,7 @@ import com.zionhuang.innertube.models.YouTubeClient.Companion.IOS
 import com.zionhuang.innertube.models.YouTubeClient.Companion.TVHTML5
 import com.zionhuang.innertube.models.YouTubeClient.Companion.WEB
 import com.zionhuang.innertube.models.YouTubeClient.Companion.WEB_REMIX
+import com.zionhuang.innertube.models.YouTubeClient
 import com.zionhuang.innertube.models.YouTubeLocale
 import com.zionhuang.innertube.models.getContinuation
 import com.zionhuang.innertube.models.oddElements
@@ -55,6 +56,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.net.Proxy
 
 /**
@@ -96,6 +99,9 @@ private fun PipedResponse.AudioStream.toPlayerFormat() = PlayerResponse.Streamin
  */
 object YouTube {
     private val innerTube = InnerTube()
+    private val webRemixConfigMutex = Mutex()
+    private var lastWebRemixConfigAttemptMs = 0L
+    private var lastWebRemixConfigRefreshMs = 0L
 
     var locale: YouTubeLocale
         get() = innerTube.locale
@@ -490,6 +496,8 @@ object YouTube {
     }
 
     suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
+        // Refresh the web client identity before requesting this exact recording.
+        refreshWebRemixConfig()
         // Keep WEB_REMIX as the only playback source. Retry its transient reload response
         // once, rather than switching to a different client or an unrelated recording.
         for (attempt in 0..1) {
@@ -498,11 +506,13 @@ object YouTube {
                 val reason = response.playabilityStatus.reason
                     ?: "WEB_REMIX tidak mengizinkan pemutaran audio"
                 if (attempt == 0 && reason.contains("page needs to be reloaded", ignoreCase = true)) {
-                    // The first request may have used an expired/default visitor token.
-                    // Refresh it before retrying instead of repeating the identical request.
-                    visitorData().getOrNull()?.let { refreshedVisitorData ->
-                        visitorData = refreshedVisitorData
-                        runCatching { onVisitorDataRefreshed?.invoke(refreshedVisitorData) }
+                    // Refresh the client version and API key before retrying the same video ID.
+                    // If the homepage config is unavailable, keep the service-worker token refresh.
+                    if (!refreshWebRemixConfig(force = true)) {
+                        visitorData().getOrNull()?.let { refreshedVisitorData ->
+                            visitorData = refreshedVisitorData
+                            runCatching { onVisitorDataRefreshed?.invoke(refreshedVisitorData) }
+                        }
                     }
                     delay(300)
                     continue
@@ -619,6 +629,49 @@ object YouTube {
             .jsonPrimitive.content
     }
 
+    /**
+     * YouTube Music changes its WEB_REMIX client identity over time. Read the current
+     * version and API key from the public Music page instead of relying on stale constants.
+     */
+    suspend fun refreshWebRemixConfig(force: Boolean = false): Boolean =
+        webRemixConfigMutex.withLock {
+            val now = System.currentTimeMillis()
+            if (!force && now - lastWebRemixConfigAttemptMs < WEB_REMIX_CONFIG_RETRY_INTERVAL_MS) {
+                return@withLock lastWebRemixConfigRefreshMs > 0L
+            }
+            lastWebRemixConfigAttemptMs = now
+
+            val html = runCatching { innerTube.getMusicHomePage().bodyAsText() }.getOrNull()
+                ?: return@withLock false
+            val clientVersion = extractMusicConfigValue(html, "INNERTUBE_CLIENT_VERSION")
+                ?: extractMusicConfigValue(html, "INNERTUBE_CONTEXT_CLIENT_VERSION")
+            val apiKey = extractMusicConfigValue(html, "INNERTUBE_API_KEY")
+            if (clientVersion.isNullOrBlank() || apiKey.isNullOrBlank()) {
+                return@withLock false
+            }
+
+            YouTubeClient.WEB_REMIX = YouTubeClient.WEB_REMIX.copy(
+                clientVersion = clientVersion,
+                api_key = apiKey
+            )
+            extractMusicConfigValue(html, "VISITOR_DATA")
+                ?.takeIf { it.startsWith(VISITOR_DATA_PREFIX) && it != visitorData }
+                ?.let { refreshedVisitorData ->
+                    visitorData = refreshedVisitorData
+                    runCatching { onVisitorDataRefreshed?.invoke(refreshedVisitorData) }
+                }
+
+            lastWebRemixConfigRefreshMs = now
+            true
+        }
+
+    private fun extractMusicConfigValue(html: String, key: String): String? =
+        Regex("\"" + Regex.escape(key) + "\"\\s*:\\s*\"([^\"]+)\"")
+            .find(html)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.takeIf { it.isNotBlank() }
+
     suspend fun accountInfo(): Result<AccountInfo> = runCatching {
         innerTube.accountMenu(WEB_REMIX).body<AccountMenuResponse>()
             .actions[0].openPopupAction.popup.multiPageMenuRenderer
@@ -639,6 +692,8 @@ object YouTube {
     }
 
     const val MAX_GET_QUEUE_SIZE = 1000
+
+    private const val WEB_REMIX_CONFIG_RETRY_INTERVAL_MS = 10 * 60 * 1000L
 
     private const val VISITOR_DATA_PREFIX = "Cgt"
 

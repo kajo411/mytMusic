@@ -241,6 +241,15 @@ class InnerTube {
         )
     }
 
+    suspend fun getMusicHomePage() = httpClient.get("https://music.youtube.com/") {
+        headers {
+            append("Accept", "text/html,application/xhtml+xml")
+            append("Accept-Language", locale.hl)
+            append("Cache-Control", "no-cache")
+        }
+        userAgent(YouTubeClient.WEB_REMIX.userAgent)
+    }
+
     suspend fun getSwJsData() = httpClient.get("https://music.youtube.com/sw.js_data")
 
     suspend fun accountMenu(client: YouTubeClient) = httpClient.post("account/account_menu") {
