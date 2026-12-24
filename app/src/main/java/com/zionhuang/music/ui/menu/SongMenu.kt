@@ -84,6 +84,16 @@ fun SongMenu(
     val songState = database.song(originalSong.id).collectAsState(initial = originalSong)
     val song = songState.value ?: originalSong
     val download by LocalDownloadUtil.current.getDownload(originalSong.id).collectAsState(initial = null)
+    var showArchiveDownloadDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (showArchiveDownloadDialog) {
+        InternetArchiveDownloadDialog(
+            title = song.song.title,
+            artist = song.artists.joinToString { it.name },
+            durationSeconds = song.song.duration,
+            onDismiss = { showArchiveDownloadDialog = false }
+        )
+    }
 
     val scope = rememberCoroutineScope()
     var refetchIconDegree by remember { mutableFloatStateOf(0f) }
@@ -259,6 +269,12 @@ fun SongMenu(
                 )
             }
         )
+        GridMenuItem(
+            icon = R.drawable.download,
+            title = R.string.download_from_archive
+        ) {
+            showArchiveDownloadDialog = true
+        }
         GridMenuItem(
             icon = R.drawable.artist,
             title = R.string.view_artist
