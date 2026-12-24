@@ -274,6 +274,20 @@ fun AppearanceSettings(
             title = stringResource(R.string.album_artwork)
         )
 
+        EnumListPreference(
+            title = { Text(stringResource(R.string.album_artwork_quality)) },
+            icon = { Icon(painterResource(R.drawable.album), null) },
+            selectedValue = albumArtworkQuality,
+            onValueSelected = onAlbumArtworkQualityChange,
+            valueText = {
+                when (it) {
+                    AlbumArtworkQuality.STANDARD -> stringResource(R.string.artwork_quality_standard)
+                    AlbumArtworkQuality.HIGH -> stringResource(R.string.artwork_quality_high)
+                    AlbumArtworkQuality.ULTRA -> stringResource(R.string.artwork_quality_ultra)
+                }
+            }
+        )
+
         SwitchPreference(
             title = { Text(stringResource(R.string.crop_album_art)) },
             icon = { Icon(painterResource(R.drawable.album), null) },
