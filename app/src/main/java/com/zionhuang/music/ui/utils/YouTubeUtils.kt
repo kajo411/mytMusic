@@ -1,6 +1,7 @@
 package com.zionhuang.music.ui.utils
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.zionhuang.music.constants.AlbumArtworkQuality
 import com.zionhuang.music.constants.AlbumArtworkQualityKey
