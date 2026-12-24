@@ -243,6 +243,15 @@ object YouTube {
         songs
     }
 
+    /**
+     * Returns the first 30 tracks from YouTube Music's non-personalized global Top Songs chart.
+     * The chart playlist is maintained by YouTube Music; no regional chart is substituted.
+     */
+    suspend fun globalTopSongs(): Result<List<SongItem>> =
+        albumSongs("PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI").map { songs ->
+            songs.take(30)
+        }
+
     suspend fun artist(browseId: String): Result<ArtistPage> = runCatching {
         val response = innerTube.browse(WEB_REMIX, browseId).body<BrowseResponse>()
         ArtistPage(
