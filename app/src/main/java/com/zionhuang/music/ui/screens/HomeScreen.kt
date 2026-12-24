@@ -350,7 +350,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Dengar Sekarang",
+                        text = "Listen Now",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
                     )
@@ -398,7 +398,7 @@ fun HomeScreen(
                                 .padding(horizontal = 20.dp, vertical = 18.dp)
                         ) {
                             Text(
-                                text = "PILIHAN GLOBAL",
+                                text = "GLOBAL PICKS",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White.copy(alpha = 0.78f)
@@ -426,7 +426,7 @@ fun HomeScreen(
             frequentlyPlayed.takeIf { it.isNotEmpty() }?.let { songs ->
                 item {
                     NavigationTitle(
-                        title = "Sering Diputar",
+                        title = "Frequently Played",
                         modifier = Modifier.animateItem()
                     )
                 }
