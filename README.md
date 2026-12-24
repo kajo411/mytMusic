@@ -8,16 +8,13 @@
 
 ![Build status](https://img.shields.io/github/actions/workflow/status/kajo411/mytMusic/innertune-bootstrap.yml?branch=compose-ui-overhaul&label=latest%20build)
 
-- **Latest CI run:** [Build #111](https://github.com/kajo411/mytMusic/actions/runs/51554320113) — **SUCCESS**.
+- **Latest CI run:** [Build #112](https://github.com/kajo411/mytMusic/actions/runs/51554650600) — **IN PROGRESS**.
 - **Branch:** `compose-ui-overhaul`
-- **Commit:** `9a6c2e7`
-- **Build step:** `success` · **APK upload:** `success`
-- **Emulator:** tidak dijalankan sesuai keputusan proyek.
-- **Pengecekan real usage:** menunggu uji di perangkat.
-- **APK:** APK berhasil dibuat dan diunggah sebagai artifact (retensi 1 hari).
-- **Updated:** 2026-12-24T09:22:28.126Z
+- **Commit:** `ec9ba80`
+- **APK:** menunggu hasil build.
+- **Updated:** 2026-12-24T09:22:29.577Z
 
-<sub>Hasil CI bukan bukti aplikasi sudah diuji di perangkat. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
+<sub>Status ini diperbarui otomatis saat build dimulai dan saat hasil akhirnya tersedia. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
 <!-- BUILD_STATUS_END -->
 
 
