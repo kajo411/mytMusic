@@ -52,6 +52,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.zionhuang.innertube.YouTube
+import com.zionhuang.innertube.models.YouTubeClient
 import com.vivimusic.tubex.StreamQuality
 import com.vivimusic.tubex.TubeX
 import com.zionhuang.innertube.models.SongItem
@@ -696,7 +697,12 @@ class MusicService : MediaLibraryService(),
             val sampleRate = webRemixFormat?.audioSampleRate ?: tubeXFormat?.audioSampleRate
             val contentLength = webRemixFormat?.contentLength ?: tubeXFormat?.contentLength
             val streamUrl = webRemixFormat?.url ?: tubeXData!!.streamUrl
-            val streamHeaders = tubeXData?.streamHeaders.orEmpty()
+            // WEB_REMIX media URLs must be fetched with the same browser identity used
+            // to obtain them. TubeX supplies its own required headers.
+            val streamHeaders = tubeXData?.streamHeaders ?: mapOf(
+                "User-Agent" to YouTubeClient.WEB_REMIX.userAgent,
+                "Referer" to (YouTubeClient.WEB_REMIX.referer ?: "https://music.youtube.com/")
+            )
 
             database.query {
                 upsert(
