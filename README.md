@@ -2,7 +2,6 @@
 
 Native Android music player based on [InnerTune](https://github.com/z-huang/InnerTune). Initial source import and debug builds are managed by GitHub Actions.
 
-<!-- BUILD-STATUS:START -->
 <!-- BUILD_STATUS_START -->
 ## Build progress
 
@@ -17,7 +16,6 @@ Native Android music player based on [InnerTune](https://github.com/z-huang/Inne
 
 <sub>README diperbarui otomatis saat workflow dimulai dan setelah build selesai. Status CI bukan bukti aplikasi sudah diuji di perangkat.</sub>
 <!-- BUILD_STATUS_END -->
-
 
 ## Development
 
