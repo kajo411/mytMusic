@@ -45,6 +45,11 @@ class HomeViewModel @Inject constructor(
     val homePage = MutableStateFlow<HomePage?>(null)
     val explorePage = MutableStateFlow<ExplorePage?>(null)
 
+    val frequentlyPlayed = database.mostPlayedSongs(
+        fromTimeStamp = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000,
+        limit = 8
+    )
+
     val allLocalItems = MutableStateFlow<List<LocalItem>>(emptyList())
     val allYtItems = MutableStateFlow<List<YTItem>>(emptyList())
 
