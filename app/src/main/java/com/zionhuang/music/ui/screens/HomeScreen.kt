@@ -374,7 +374,7 @@ fun HomeScreen(
                             )
                     ) {
                         AsyncImage(
-                            model = featuredSong.thumbnailUrl,
+                            model = featuredSong.thumbnail,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
