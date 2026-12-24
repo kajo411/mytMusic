@@ -704,7 +704,7 @@ class MusicService : MediaLibraryService(),
                 }
             }
 
-            val tubeXData = if (webRemixFormat == null) {
+            val tubeXResult = if (webRemixFormat == null) {
                 runBlocking(Dispatchers.IO) {
                     TubeX.resolveStream(
                         videoId = mediaId,
@@ -714,11 +714,20 @@ class MusicService : MediaLibraryService(),
                             AudioQuality.LOW -> StreamQuality.LOW
                         },
                         connectivityManager = connectivityManager
-                    ).getOrNull()
+                    )
                 }
             } else {
                 null
             }
+            tubeXResult?.exceptionOrNull()?.let { error ->
+                reportException(
+                    IllegalStateException(
+                        "TubeX exact-video fallback failed for video ID $mediaId: ${error.message}",
+                        error
+                    )
+                )
+            }
+            val tubeXData = tubeXResult?.getOrNull()
 
             val tubeXFormat = tubeXData?.format
             if (webRemixFormat == null && tubeXFormat == null) {
