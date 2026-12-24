@@ -579,6 +579,10 @@ interface DatabaseDao {
     @Query("UPDATE song SET totalPlayTime = totalPlayTime + :playTime WHERE id = :songId")
     fun incrementTotalPlayTime(songId: String, playTime: Long)
 
+    // Persist verified high-resolution artwork for tracks already stored in the library.
+    @Query("UPDATE song SET thumbnailUrl = :thumbnailUrl WHERE id = :songId AND thumbnailUrl IS NOT :thumbnailUrl")
+    fun updateArtwork(songId: String, thumbnailUrl: String)
+
     // If the song is already in the library, the time won't be updated
     @Query("UPDATE song SET inLibrary = :inLibrary WHERE id = :songId AND (inLibrary IS NULL OR :inLibrary IS NULL)")
     fun inLibrary(songId: String, inLibrary: LocalDateTime?)
