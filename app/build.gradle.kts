@@ -151,7 +151,6 @@ dependencies {
     implementation(libs.hilt)
     kapt(libs.hilt.compiler)
     // Keep Dagger/Hilt metadata parsing compatible with Kotlin 2.3 metadata.
-    kapt("org.jetbrains.kotlin:kotlin-metadata-jvm:2.3.0")
 
     implementation(projects.innertube)
     implementation("com.github.ViviMusicGroup:tubex:v1.0.0")
