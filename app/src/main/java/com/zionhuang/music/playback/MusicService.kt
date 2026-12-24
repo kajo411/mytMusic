@@ -676,9 +676,18 @@ class MusicService : MediaLibraryService(),
             // WEB_REMIX stays first. TubeX only runs when it cannot provide a direct stream,
             // and it resolves the exact same YouTube video ID rather than searching for a substitute.
             val playedFormat = runBlocking(Dispatchers.IO) { database.format(mediaId).first() }
-            val playerResponse = runBlocking(Dispatchers.IO) {
-                YouTube.player(mediaId).getOrNull()
+            val playerResult = runBlocking(Dispatchers.IO) {
+                YouTube.player(mediaId)
             }
+            playerResult.exceptionOrNull()?.let { error ->
+                reportException(
+                    IllegalStateException(
+                        "WEB_REMIX stream resolution failed for video ID $mediaId: ${error.message}",
+                        error
+                    )
+                )
+            }
+            val playerResponse = playerResult.getOrNull()
             val webRemixFormats = playerResponse?.streamingData?.adaptiveFormats
                 ?.filter { it.isAudio && !it.url.isNullOrBlank() }
                 .orEmpty()
