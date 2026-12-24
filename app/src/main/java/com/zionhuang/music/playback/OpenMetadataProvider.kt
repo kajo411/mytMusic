@@ -57,27 +57,47 @@ internal object OpenMetadataProvider {
                     if (candidateLength > 0 && sourceLength > 0 && kotlin.math.abs(candidateLength - sourceLength) > 10000L) continue
 
                     val releases = recording.optJSONArray("releases") ?: continue
-                    val release = (0 until releases.length())
+                    val releaseCandidates = (0 until releases.length())
                         .asSequence()
                         .mapNotNull { releases.optJSONObject(it) }
-                        .firstOrNull { it.optString("id").isNotBlank() } ?: continue
+                        .filter { it.optString("id").isNotBlank() }
+                        .toList()
+                    if (releaseCandidates.isEmpty()) continue
 
                     val score = (if (candidateLength > 0 && sourceLength > 0) 10 else 0) +
                         (if (recording.optInt("score", 0) >= 95) 5 else 0)
                     if (score > bestScore) {
                         best = recording
-                        bestRelease = release
+                        bestRelease = releaseCandidates.first()
                         bestScore = score
                     }
                 }
 
                 val matched = best ?: return@withLock null
                 val release = bestRelease ?: return@withLock null
-                val releaseId = release.optString("id")
+                // Some MusicBrainz releases have no uploaded cover. Try the
+                // remaining exact-recording releases before keeping low-res source art.
+                val recordingReleases = matched.optJSONArray("releases")
+                val releasesByArtwork = recordingReleases?.let { array ->
+                    (0 until array.length())
+                        .mapNotNull { array.optJSONObject(it) }
+                        .filter { it.optString("id").isNotBlank() }
+                }.orEmpty()
+                var selectedRelease = release
+                var coverUrl: String? = null
+                for (candidateRelease in releasesByArtwork) {
+                    val candidateId = candidateRelease.optString("id")
+                    val candidateCover = resolveCover(candidateId)
+                    if (candidateCover != null) {
+                        selectedRelease = candidateRelease
+                        coverUrl = candidateCover
+                        break
+                    }
+                }
+                val releaseId = selectedRelease.optString("id")
                 if (releaseId.isBlank()) return@withLock null
 
-                val coverUrl = resolveCover(releaseId)
-                val releaseTitle = release.optString("title").takeIf { it.isNotBlank() }
+                val releaseTitle = selectedRelease.optString("title").takeIf { it.isNotBlank() }
                 source.copy(
                     album = releaseTitle?.let { title ->
                         MediaMetadata.Album(id = releaseId, title = title)
