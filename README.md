@@ -3,6 +3,20 @@
 **mytMusic** adalah aplikasi pemutar musik Android open-source berbasis Kotlin dan Jetpack Compose. Proyek ini dikembangkan dari codebase komunitas pemutar YouTube Music dan mengadaptasi pengalaman pemutaran serta antarmuka untuk mytMusic.
 
 > Status proyek: pengembangan aktif. Fitur yang sudah masuk kode belum tentu sudah lolos build atau pengujian perangkat.
+<!-- BUILD_STATUS_START -->
+## Build progress
+
+![Build status](https://img.shields.io/github/actions/workflow/status/kajo411/mytMusic/innertune-bootstrap.yml?branch=feature%2Fjadoodsp-add-only&label=latest%20build)
+
+- **Latest CI run:** [Build #64](https://github.com/kajo411/mytMusic/actions/runs/51486827421) — **IN PROGRESS**.
+- **Branch:** `feature/jadoodsp-add-only`
+- **Commit:** `0657edd`
+- **APK:** menunggu hasil build.
+- **Updated:** 2026-12-24T01:56:09.919Z
+
+<sub>Status ini diperbarui otomatis saat build dimulai dan saat hasil akhirnya tersedia. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
+<!-- BUILD_STATUS_END -->
+
 
 ## Fitur
 
