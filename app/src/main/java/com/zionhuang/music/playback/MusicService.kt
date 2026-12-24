@@ -132,6 +132,7 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
 import java.net.ConnectException
@@ -139,6 +140,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.time.LocalDateTime
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.math.min
 import kotlin.math.pow
@@ -197,6 +199,14 @@ class MusicService : MediaLibraryService(),
 
     // Keep resolved stream URLs reachable so a rejected URL can be invalidated on playback error.
     private val songUrlCache = ConcurrentHashMap<String, Triple<String, Long, Map<String, String>>>()
+    private val streamValidationClient by lazy {
+        OkHttpClient.Builder()
+            .proxy(YouTube.proxy)
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .callTimeout(8, TimeUnit.SECONDS)
+            .build()
+    }
     private var retried402MediaId: String? = null
 
     private var discordRpc: DiscordRPC? = null
@@ -653,6 +663,18 @@ class MusicService : MediaLibraryService(),
             .setCacheWriteDataSinkFactory(null)
             .setFlags(FLAG_IGNORE_CACHE_ON_ERROR)
 
+    private fun validateStreamUrl(url: String, headers: Map<String, String>): Boolean =
+        runCatching {
+            val request = Request.Builder()
+                .url(url)
+                .head()
+                .apply { headers.forEach { (name, value) -> header(name, value) } }
+                .build()
+            streamValidationClient.newCall(request).execute().use { response ->
+                response.isSuccessful
+            }
+        }.getOrDefault(false)
+
     // Resolve only streams with usable URLs; expired signed URLs are refreshed before reuse.
     private fun createDataSourceFactory(): DataSource.Factory {
         return ResolvingDataSource.Factory(createCacheDataSource()) { dataSpec ->
@@ -704,7 +726,25 @@ class MusicService : MediaLibraryService(),
                 }
             }
 
-            val tubeXResult = if (webRemixFormat == null) {
+            // Vivi-style stream validation: a direct URL is not considered usable
+            // until its signed endpoint responds successfully with the same client identity.
+            val webRemixHeaders = mapOf(
+                "User-Agent" to YouTubeClient.WEB_REMIX.userAgent,
+                "Referer" to (YouTubeClient.WEB_REMIX.referer ?: "https://music.youtube.com/")
+            )
+            val webRemixStreamValid = webRemixFormat?.url?.let { url ->
+                validateStreamUrl(url, webRemixHeaders)
+            } == true
+
+            if (webRemixFormat != null && !webRemixStreamValid) {
+                reportException(
+                    IllegalStateException("WEB_REMIX returned an unavailable stream URL for video ID $mediaId")
+                )
+            }
+
+            // Keep the project's source policy: WEB_REMIX first, then TubeX for
+            // the exact same video ID only when WEB_REMIX has no usable stream.
+            val tubeXResult = if (!webRemixStreamValid) {
                 runBlocking(Dispatchers.IO) {
                     TubeX.resolveStream(
                         videoId = mediaId,
@@ -728,9 +768,10 @@ class MusicService : MediaLibraryService(),
                 )
             }
             val tubeXData = tubeXResult?.getOrNull()
+            val useWebRemix = webRemixStreamValid && webRemixFormat != null
+            val selectedFormat = if (useWebRemix) webRemixFormat!! else tubeXData?.format
 
-            val tubeXFormat = tubeXData?.format
-            if (webRemixFormat == null && tubeXFormat == null) {
+            if (selectedFormat == null) {
                 throw PlaybackException(
                     getString(R.string.error_no_stream),
                     null,
@@ -738,18 +779,13 @@ class MusicService : MediaLibraryService(),
                 )
             }
 
-            val itag = webRemixFormat?.itag ?: tubeXFormat!!.itag
-            val mimeType = webRemixFormat?.mimeType ?: tubeXFormat!!.mimeType
-            val bitrate = webRemixFormat?.bitrate ?: tubeXFormat!!.bitrate
-            val sampleRate = webRemixFormat?.audioSampleRate ?: tubeXFormat?.audioSampleRate
-            val contentLength = webRemixFormat?.contentLength ?: tubeXFormat?.contentLength
-            val streamUrl = webRemixFormat?.url ?: tubeXData!!.streamUrl
-            // WEB_REMIX media URLs must be fetched with the same browser identity used
-            // to obtain them. TubeX supplies its own required headers.
-            val streamHeaders = tubeXData?.streamHeaders ?: mapOf(
-                "User-Agent" to YouTubeClient.WEB_REMIX.userAgent,
-                "Referer" to (YouTubeClient.WEB_REMIX.referer ?: "https://music.youtube.com/")
-            )
+            val streamUrl = if (useWebRemix) webRemixFormat!!.url!! else tubeXData!!.streamUrl
+            val streamHeaders = if (useWebRemix) webRemixHeaders else tubeXData!!.streamHeaders
+            val itag = selectedFormat.itag
+            val mimeType = selectedFormat.mimeType
+            val bitrate = selectedFormat.bitrate
+            val sampleRate = selectedFormat.audioSampleRate
+            val contentLength = selectedFormat.contentLength
 
             database.query {
                 upsert(
@@ -768,9 +804,11 @@ class MusicService : MediaLibraryService(),
             }
             scope.launch(Dispatchers.IO) { recoverSong(mediaId, playerResponse) }
 
-            val expirySeconds = tubeXData?.streamExpiresInSeconds
-                ?: playerResponse?.streamingData?.expiresInSeconds
-                ?: (FALLBACK_STREAM_TTL_MS / 1000L).toInt()
+            val expirySeconds = (if (useWebRemix) {
+                playerResponse?.streamingData?.expiresInSeconds
+            } else {
+                tubeXData?.streamExpiresInSeconds
+            }) ?: (FALLBACK_STREAM_TTL_MS / 1000L).toInt()
             val expiryMs = expirySeconds.coerceAtLeast(30) * 1000L
             songUrlCache[mediaId] = Triple(streamUrl, System.currentTimeMillis() + expiryMs, streamHeaders)
 
