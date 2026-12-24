@@ -91,6 +91,7 @@ import com.zionhuang.music.ui.component.ResizableIconButton
 import com.zionhuang.music.ui.component.rememberBottomSheetState
 import com.zionhuang.music.ui.component.LocalMenuState
 import com.zionhuang.music.ui.menu.PlayerMenu
+import com.zionhuang.music.ui.utils.resize
 import com.zionhuang.music.ui.screens.settings.DarkMode
 import com.zionhuang.music.ui.screens.settings.PlayerTextAlignment
 import com.zionhuang.music.utils.makeTimeString
@@ -185,7 +186,7 @@ fun BottomSheetPlayer(
         // the controls, soften it, and keep text readable with a dark gradient.
         Box(modifier = Modifier.fillMaxSize()) {
             Crossfade(
-                targetState = mediaMetadata?.thumbnailUrl,
+                targetState = mediaMetadata?.thumbnailUrl?.resize(1200, 1200),
                 animationSpec = tween(durationMillis = 420),
                 label = "playerArtworkBackdrop"
             ) { artwork ->
