@@ -76,6 +76,12 @@ class App : Application(), ImageLoaderFactory {
             YouTube.useLoginForBrowse = true
         }
 
+        YouTube.onVisitorDataRefreshed = { refreshedVisitorData ->
+            dataStore.edit { settings ->
+                settings[VisitorDataKey] = refreshedVisitorData
+            }
+        }
+
         GlobalScope.launch {
             dataStore.data
                 .map { it[VisitorDataKey] }
