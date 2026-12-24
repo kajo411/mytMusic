@@ -8,13 +8,16 @@
 
 ![Build status](https://img.shields.io/github/actions/workflow/status/kajo411/mytMusic/innertune-bootstrap.yml?branch=feature%2Finternet-archive-download&label=latest%20build)
 
-- **Latest CI run:** [Build #142](https://github.com/kajo411/mytMusic/actions/runs/51596806200) — **IN PROGRESS**.
+- **Latest CI run:** [Build #142](https://github.com/kajo411/mytMusic/actions/runs/51596806200) — **SUCCESS**.
 - **Branch:** `feature/internet-archive-download`
 - **Commit:** `ee33bbf`
-- **APK:** menunggu hasil build.
-- **Updated:** 2026-12-24T13:40:45.639Z
+- **Build step:** `success` · **APK upload:** `success`
+- **Emulator:** tidak dijalankan sesuai keputusan proyek.
+- **Pengecekan real usage:** menunggu uji di perangkat.
+- **APK:** APK berhasil dibuat dan diunggah sebagai artifact (retensi 1 hari).
+- **Updated:** 2026-12-24T13:42:25.176Z
 
-<sub>Status ini diperbarui otomatis saat build dimulai dan saat hasil akhirnya tersedia. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
+<sub>Hasil CI bukan bukti aplikasi sudah diuji di perangkat. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
 <!-- BUILD_STATUS_END -->
 
 
