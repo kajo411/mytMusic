@@ -151,7 +151,7 @@ fun LibrarySongsScreen(
                     Text(
                         text = "Your saved music",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.secondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
