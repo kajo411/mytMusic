@@ -27,8 +27,11 @@ fun InnerTuneTheme(
     themeColor: Color = DefaultThemeColor,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = remember(darkTheme, pureBlack) {
-        SchemeTonalSpot(Hct.fromInt(DefaultThemeColor.toArgb()), darkTheme, 0.0)
+    // Keep the selected accent color in sync with the entire Compose theme.
+    // Previously themeColor was accepted by this API but ignored, which made
+    // album-derived and user-selected accents ineffective.
+    val colorScheme = remember(darkTheme, pureBlack, themeColor) {
+        SchemeTonalSpot(Hct.fromInt(themeColor.toArgb()), darkTheme, 0.0)
             .toColorScheme()
             .pureBlack(darkTheme && pureBlack)
     }
