@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -202,23 +203,47 @@ fun Lyrics(
                 itemsIndexed(
                     items = lines
                 ) { index, item ->
+                    val isCurrentLine = index == displayedCurrentLineIndex
+                    val distanceFromCurrent = if (displayedCurrentLineIndex >= 0) kotlin.math.abs(index - displayedCurrentLineIndex) else 2
+                    val lineScale by animateFloatAsState(
+                        targetValue = when {
+                            isCurrentLine -> 1f
+                            distanceFromCurrent == 1 -> 0.92f
+                            else -> 0.84f
+                        },
+                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+                        label = "amllLineScale"
+                    )
+                    val lineColor by animateColorAsState(
+                        targetValue = when {
+                            isCurrentLine -> MaterialTheme.colorScheme.onSurface
+                            distanceFromCurrent == 1 -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f)
+                            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
+                        },
+                        animationSpec = spring(dampingRatio = 0.82f, stiffness = 300f),
+                        label = "amllLineColor"
+                    )
                     Text(
                         text = item.text,
-                        fontSize = 20.sp,
-                        color = if (index == displayedCurrentLineIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                        fontSize = if (isCurrentLine) 28.sp else 22.sp,
+                        color = lineColor,
                         textAlign = when (playerTextAlignment) {
                             PlayerTextAlignment.SIDED -> TextAlign.Start
                             PlayerTextAlignment.CENTER -> TextAlign.Center
                         },
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = if (isCurrentLine) FontWeight.Bold else FontWeight.SemiBold,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(enabled = isSynced) {
                                 playerConnection.player.seekTo(item.time)
                                 lastPreviewTime = 0L
                             }
-                            .padding(horizontal = 24.dp, vertical = 8.dp)
-                            .alpha(if (!isSynced || index == displayedCurrentLineIndex) 1f else 0.5f)
+                            .graphicsLayer {
+                                scaleX = lineScale
+                                scaleY = lineScale
+                            }
+                            .padding(horizontal = 24.dp, vertical = if (isCurrentLine) 12.dp else 8.dp)
+                            .alpha(if (!isSynced) 0.82f else 1f)
                     )
                 }
             }
