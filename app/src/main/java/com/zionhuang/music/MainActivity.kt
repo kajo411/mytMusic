@@ -235,24 +235,20 @@ class MainActivity : ComponentActivity() {
 
             val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
             val highRefreshRate by rememberPreference(HighRefreshRateKey, defaultValue = true)
-            DisposableEffect(highRefreshRate) {
-                val originalModeId = window.attributes.preferredDisplayModeId
-                if (highRefreshRate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    val display = window.decorView.display
-                    val highestRefreshMode = display?.supportedModes?.maxByOrNull { it.refreshRate }
-                    if (highestRefreshMode != null) {
-                        window.attributes = window.attributes.apply {
-                            preferredDisplayModeId = highestRefreshMode.modeId
-                        }
-                    }
-                } else if (!highRefreshRate) {
-                    window.attributes = window.attributes.apply {
-                        preferredDisplayModeId = originalModeId
-                    }
+            val originalPreferredDisplayModeId = remember { window.attributes.preferredDisplayModeId }
+            DisposableEffect(highRefreshRate, originalPreferredDisplayModeId) {
+                val requestedModeId = if (highRefreshRate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    window.decorView.display?.supportedModes?.maxByOrNull { it.refreshRate }?.modeId
+                        ?: originalPreferredDisplayModeId
+                } else {
+                    originalPreferredDisplayModeId
+                }
+                window.attributes = window.attributes.apply {
+                    preferredDisplayModeId = requestedModeId
                 }
                 onDispose {
                     window.attributes = window.attributes.apply {
-                        preferredDisplayModeId = originalModeId
+                        preferredDisplayModeId = originalPreferredDisplayModeId
                     }
                 }
             }
