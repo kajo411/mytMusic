@@ -48,6 +48,7 @@ import com.zionhuang.music.constants.MiniPlayerHeight
 import com.zionhuang.music.constants.ThumbnailCornerRadius
 import com.zionhuang.music.extensions.togglePlayPause
 import com.zionhuang.music.models.MediaMetadata
+import com.zionhuang.music.ui.utils.rememberArtworkUrl
 
 @Composable
 fun MiniPlayer(
@@ -60,6 +61,7 @@ fun MiniPlayer(
     val playbackState by playerConnection.playbackState.collectAsState()
     val error by playerConnection.error.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
+    val artworkUrl = rememberArtworkUrl(mediaMetadata?.thumbnailUrl)
     val canSkipNext by playerConnection.canSkipNext.collectAsState()
 
     Box(
@@ -70,7 +72,7 @@ fun MiniPlayer(
     ) {
         // Compact artwork haze keeps the collapsed player visually connected
         // to the expanded Vivi-inspired player without changing its controls.
-        mediaMetadata?.thumbnailUrl?.let { artwork ->
+        artworkUrl?.let { artwork ->
             AsyncImage(
                 model = artwork,
                 contentDescription = null,
@@ -161,7 +163,7 @@ fun MiniMediaInfo(
     ) {
         Box(modifier = Modifier.padding(6.dp)) {
             AsyncImage(
-                model = mediaMetadata.thumbnailUrl,
+                model = rememberArtworkUrl(mediaMetadata.thumbnailUrl),
                 contentDescription = null,
                 modifier = Modifier
                     .size(48.dp)
