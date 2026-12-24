@@ -6,13 +6,13 @@
 <!-- BUILD_STATUS_START -->
 ## Build progress
 
-![Build status](https://img.shields.io/github/actions/workflow/status/kajo411/mytMusic/innertune-bootstrap.yml?branch=feature%2Fartwork-quality&label=latest%20build)
+![Build status](https://img.shields.io/github/actions/workflow/status/kajo411/mytMusic/innertune-bootstrap.yml?branch=feature%2Fvivi-artwork-playback&label=latest%20build)
 
-- **Latest CI run:** [Build #152](https://github.com/kajo411/mytMusic/actions/runs/51603900069) — **IN PROGRESS**.
-- **Branch:** `feature/artwork-quality`
-- **Commit:** `98e6388`
+- **Latest CI run:** [Build #153](https://github.com/kajo411/mytMusic/actions/runs/51604370985) — **IN PROGRESS**.
+- **Branch:** `feature/vivi-artwork-playback`
+- **Commit:** `e17aea5`
 - **APK:** menunggu hasil build.
-- **Updated:** 2026-12-24T14:23:25.054Z
+- **Updated:** 2026-12-24T14:26:11.168Z
 
 <sub>Status ini diperbarui otomatis saat build dimulai dan saat hasil akhirnya tersedia. Persentase workflow tidak mewakili kelengkapan fitur aplikasi.</sub>
 <!-- BUILD_STATUS_END -->
