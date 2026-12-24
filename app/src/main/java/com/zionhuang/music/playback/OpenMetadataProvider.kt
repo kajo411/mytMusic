@@ -76,29 +76,13 @@ internal object OpenMetadataProvider {
                 val releaseId = release.optString("id")
                 if (releaseId.isBlank()) return@withLock null
 
-                val coverUrl = resolveCover(releaseId) ?: return@withLock null
+                val coverUrl = resolveCover(releaseId)
                 val releaseTitle = release.optString("title").takeIf { it.isNotBlank() }
-                val credits = matched.optJSONArray("artist-credit")
-                val matchedArtists = buildList {
-                    if (credits != null) {
-                        for (index in 0 until credits.length()) {
-                            val credit = credits.optJSONObject(index) ?: continue
-                            val artistObject = credit.optJSONObject("artist")
-                            val name = artistObject?.optString("name").orEmpty()
-                            if (name.isNotBlank()) add(MediaMetadata.Artist(
-                                id = source.artists.getOrNull(index)?.id,
-                                name = name
-                            ))
-                        }
-                    }
-                }.ifEmpty { source.artists }
-
                 source.copy(
-                    artists = matchedArtists,
                     album = releaseTitle?.let { title ->
-                        source.album?.copy(title = title)
+                        MediaMetadata.Album(id = releaseId, title = title)
                     } ?: source.album,
-                    thumbnailUrl = coverUrl
+                    thumbnailUrl = coverUrl ?: source.thumbnailUrl
                 )
             }
         } catch (_: Exception) {
