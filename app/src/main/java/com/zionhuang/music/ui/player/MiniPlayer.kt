@@ -102,7 +102,7 @@ fun MiniPlayer(
                 .height(3.dp)
                 .align(Alignment.BottomCenter),
             color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+            trackColor = Color.White.copy(alpha = 0.24f),
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -144,7 +144,7 @@ fun MiniPlayer(
                 Icon(
                     painter = painterResource(R.drawable.skip_next),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = Color.White
                 )
             }
         }
@@ -200,7 +200,7 @@ fun MiniMediaInfo(
         ) {
             Text(
                 text = mediaMetadata.title,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = Color.White,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -209,7 +209,7 @@ fun MiniMediaInfo(
             )
             Text(
                 text = mediaMetadata.artists.joinToString { it.name },
-                color = MaterialTheme.colorScheme.secondary,
+                color = Color.White.copy(alpha = 0.78f),
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
